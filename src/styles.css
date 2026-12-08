@@ -533,3 +533,5 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .folha-a4 { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
   .rel-resumo div, .rel-status, .rel-terceiros { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.rel-pago-atraso { color: #c0392b; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rel-legenda { margin: 3mm 0 0; font-size: 8pt; color: #6b5e53; }

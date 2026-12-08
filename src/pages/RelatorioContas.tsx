@@ -123,7 +123,18 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
                     <td>
                       <span className={`rel-status ${s === 'proxima' ? 'aberta' : s}`}>{ROTULO[s]}</span>
                     </td>
-                    <td>{c.pago && c.dataPagamento ? formatarData(c.dataPagamento) : '—'}</td>
+                    <td>
+                      {c.pago && c.dataPagamento ? (
+                        <span
+                          className={c.dataPagamento > c.vencimento ? 'rel-pago-atraso' : ''}
+                          title={c.dataPagamento > c.vencimento ? 'Pago após o vencimento' : undefined}
+                        >
+                          {formatarData(c.dataPagamento)}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     <td>{c.pago ? c.pagoPor || 'Padaria' : '—'}</td>
                   </tr>
                 )
@@ -154,6 +165,12 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
               Total pago por outras pessoas: <strong>{formatarMoeda(porTerceiros.reduce((s, c) => s + c.valor, 0))}</strong>
             </p>
           </section>
+        )}
+
+        {lista.some((c) => c.pago && c.dataPagamento && c.dataPagamento > c.vencimento) && (
+          <p className="rel-legenda">
+            <span className="rel-pago-atraso">Data em vermelho</span>: pagamento feito após o vencimento.
+          </p>
         )}
 
         <footer className="rel-rodape">
