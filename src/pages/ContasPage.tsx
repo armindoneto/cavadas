@@ -100,7 +100,7 @@ export function ContasPage({ dados }: { dados: Dados }) {
     <section>
       <header className="pagina-topo">
         <div>
-          <h1>Contas a pagar</h1>
+          <h1>Contas</h1>
           <p className="sub">Controle de vencimentos e pagamentos</p>
         </div>
         <div className="botoes">
