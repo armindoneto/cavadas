@@ -21,9 +21,9 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Fornecedo
 - **Escala do dia**: grade funcionários × horas. Clique ou arraste para escalar/remover.
   Horas indisponíveis ficam bloqueadas. Mostra, por hora, quantos estão escalados e quantos
   estariam disponíveis, destacando as horas abaixo do mínimo. Permite copiar a escala de outro dia.
-- **Escala mensal**: resumo de dias e horas escalados por funcionário no mês (tabela geral e
-  grade de horas por dia), com filtro por funcionário mostrando os horários de cada dia.
-  Disponível também para o usuário sem Administração.
+- **Escala mensal**: planilha com os funcionários nas linhas e os dias do mês nas colunas, com o
+  horário de cada um em cada célula. Filtrando por funcionário, mostra um calendário (uma semana
+  por linha) com o período de trabalho dentro de cada dia. Disponível também sem Administração.
 - **Cobertura da semana**: mapa de calor dias × horas com escalados/mínimo, para identificar
   rapidamente dias e horários com falta de pessoal.
 - **Horários e mínimo**: horário de funcionamento e quantidade mínima de funcionários para cada hora

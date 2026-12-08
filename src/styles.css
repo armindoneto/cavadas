@@ -401,27 +401,57 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 
 /* Escala mensal */
 .filtro-func { width: auto; min-width: 220px; }
-.titulo-secao { margin: 26px 0 10px; font-size: 1.05rem; }
 .clicavel { cursor: pointer; }
-.tabela tr.clicavel:hover td { background: #fbf5ee; }
-.tabela tfoot td { background: #fbf9f6; border-top: 1px solid var(--borda); border-bottom: 0; }
-.detalhe-topo { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
-.linha-folga td { color: var(--texto-suave); }
-.linha-hoje td:first-child { box-shadow: inset 4px 0 0 var(--marca); }
 
-.grade-mes { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.8rem; }
-.grade-mes th, .grade-mes td { border-bottom: 1px solid var(--borda); border-left: 1px solid #f1ece5; text-align: center; min-width: 30px; height: 34px; }
-.grade-mes th { background: #fbf9f6; font-weight: 600; color: var(--texto); cursor: pointer; padding: 4px 0; line-height: 1.1; }
-.grade-mes th span { display: block; font-size: 0.65rem; color: var(--texto-suave); font-weight: 400; }
-.grade-mes th:hover { background: #f3e5d8; }
-.grade-mes th.col-nome, .grade-mes th.col-total { cursor: default; }
-.grade-mes .fds { background: #f6f1ea; }
-.grade-mes th.hoje { background: var(--marca); color: #fff; }
-.grade-mes th.hoje span { color: #f6ecde; }
-.grade-mes td.trab { background: var(--marca); color: #fff; font-weight: 700; }
-.grade-mes td.indisp-dia { background: repeating-linear-gradient(45deg, #e4ddd3, #e4ddd3 4px, #f2ede6 4px, #f2ede6 8px); }
-.grade-mes tfoot td { background: #fbf9f6; font-weight: 700; }
-.grade-mes .col-nome { font-weight: 600; min-width: 160px; }
-.legenda .leg-trab { background: var(--marca); }
-.legenda .leg-indisp { background: repeating-linear-gradient(45deg, #e4ddd3, #e4ddd3 3px, #f2ede6 3px, #f2ede6 6px); }
-.legenda .leg-fds { background: #f6f1ea; }
+/* Planilha geral */
+.planilha-mes { border-collapse: separate; border-spacing: 0; font-size: 0.78rem; }
+.planilha-mes th, .planilha-mes td { border-bottom: 1px solid var(--borda); border-left: 1px solid #ece5dc; text-align: center; min-width: 54px; padding: 4px 3px; }
+.planilha-mes th { background: #fbf9f6; font-weight: 700; cursor: pointer; line-height: 1.15; position: sticky; top: 0; }
+.planilha-mes th span { display: block; font-size: 0.66rem; color: var(--texto-suave); font-weight: 400; }
+.planilha-mes th:hover { background: #f3e5d8; }
+.planilha-mes th.col-nome, .planilha-mes th.col-total { cursor: default; }
+.planilha-mes th.hoje { background: var(--marca); color: #fff; }
+.planilha-mes th.hoje span { color: #f6ecde; }
+.planilha-mes td { cursor: pointer; height: 44px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.planilha-mes .fds { background: #f6f1ea; }
+.planilha-mes td.trab { background: #f3e1d2; color: var(--marca-escura); font-weight: 700; }
+.planilha-mes td.indisp-dia { background: repeating-linear-gradient(45deg, #e4ddd3, #e4ddd3 4px, #f2ede6 4px, #f2ede6 8px); color: var(--texto-suave); }
+.planilha-mes td.indisp-dia small { font-size: 0.66rem; display: block; overflow: hidden; text-overflow: ellipsis; max-width: 54px; }
+.planilha-mes td:not(.col-nome):not(.col-total):hover { outline: 2px solid var(--marca); outline-offset: -2px; }
+.planilha-mes .col-nome { min-width: 170px; }
+
+/* Calendário individual */
+.calendario-topo { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; }
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-cab { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; padding: 4px 0; }
+.cal-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 96px;
+  padding: 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cal-dia:hover:not(:disabled) { border-color: var(--marca); }
+.cal-dia.fora { background: transparent; border-style: dashed; opacity: 0.45; cursor: default; }
+.cal-dia.trab { background: #fbf1e8; border-color: #e7c9b0; }
+.cal-dia.indisp-dia { background: repeating-linear-gradient(45deg, #ece6dd, #ece6dd 5px, #f6f2ec 5px, #f6f2ec 10px); }
+.cal-dia.hoje { box-shadow: inset 0 0 0 2px var(--marca); }
+.cal-num { font-weight: 700; font-size: 0.9rem; color: var(--texto-suave); }
+.cal-dia.trab .cal-num { color: var(--texto); }
+.cal-turno { background: var(--marca); color: #fff; border-radius: 5px; padding: 2px 7px; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-horas { font-size: 0.72rem; color: var(--texto-suave); margin-top: auto; }
+.cal-indisp { font-size: 0.7rem; background: var(--proxima-bg); color: var(--proxima); border-radius: 4px; padding: 1px 5px; }
+.cal-indisp.total { background: #e4ddd3; color: #5b4c40; }
+
+@media (max-width: 760px) {
+  .calendario { gap: 3px; }
+  .cal-dia { min-height: 70px; padding: 4px; }
+  .cal-turno { font-size: 0.65rem; padding: 1px 3px; }
+}
