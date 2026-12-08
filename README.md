@@ -26,8 +26,9 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Fornecedo
   por linha) com o período de trabalho dentro de cada dia. Disponível também sem Administração.
 - **Cobertura da semana**: mapa de calor dias × horas com escalados/mínimo, para identificar
   rapidamente dias e horários com falta de pessoal.
-- **Horários e mínimo**: horário de funcionamento e quantidade mínima de funcionários para cada hora
-  (ex.: 4 das 06h às 09h, 2 no meio da tarde), com atalho para aplicar um valor a uma faixa de horas.
+- **Horário de funcionamento**: horário normal de cada dia da semana (ou fechado), feriados e datas
+  especiais com horário próprio (com importação dos feriados nacionais do ano) e mínimo de
+  funcionários para cada hora.
 
 ## Como rodar
 

@@ -9,6 +9,7 @@ import { CoberturaSemanaPage } from './pages/escala/CoberturaSemanaPage'
 import { FuncionariosPage } from './pages/escala/FuncionariosPage'
 import { IndisponibilidadesPage } from './pages/escala/IndisponibilidadesPage'
 import { EscalaMensalPage } from './pages/escala/EscalaMensalPage'
+import { FuncionamentoPage } from './pages/escala/FuncionamentoPage'
 import { statusDaConta } from './utils/status'
 import { coberturaDoDia } from './utils/escala'
 import { hojeISO } from './utils/format'
@@ -21,6 +22,7 @@ type Pagina =
   | 'escala-semana'
   | 'funcionarios'
   | 'indisponibilidades'
+  | 'funcionamento'
 
 /** Páginas que o usuário comum (sem Administração) pode acessar */
 const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal']
@@ -107,6 +109,7 @@ export function App() {
         { id: 'escala-semana', rotulo: 'Cobertura da semana' },
         { id: 'funcionarios', rotulo: 'Funcionários' },
         { id: 'indisponibilidades', rotulo: 'Indisponibilidades' },
+        { id: 'funcionamento', rotulo: 'Funcionamento' },
       ],
     },
   ]
@@ -133,7 +136,15 @@ export function App() {
       case 'fornecedores':
         return <FornecedoresPage dados={dados} />
       case 'escala-dia':
-        return <EscalaDiaPage escala={escala} data={dataEscala} setData={setDataEscala} somenteLeitura={!admin} />
+        return (
+          <EscalaDiaPage
+            escala={escala}
+            data={dataEscala}
+            setData={setDataEscala}
+            somenteLeitura={!admin}
+            abrirFuncionamento={() => setPagina('funcionamento')}
+          />
+        )
       case 'escala-semana':
         return (
           <CoberturaSemanaPage
@@ -160,6 +171,8 @@ export function App() {
         return <FuncionariosPage escala={escala} />
       case 'indisponibilidades':
         return <IndisponibilidadesPage escala={escala} />
+      case 'funcionamento':
+        return <FuncionamentoPage escala={escala} />
     }
   }
 

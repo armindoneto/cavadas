@@ -1,4 +1,4 @@
-import type { ConfigEscala, Funcionario, Indisponibilidade, Turno } from '../types'
+import type { ConfigEscala, Funcionario, HorarioDia, Indisponibilidade, Turno } from '../types'
 import type { EscalaRepository } from './repository'
 import { agora, gravar, ler, novoId } from './localRepository'
 
@@ -9,7 +9,15 @@ const KEYS = {
   config: 'cavadas:config-escala',
 } as const
 
-export const CONFIG_PADRAO: ConfigEscala = { abertura: 6, fechamento: 21, minimoPadrao: 2, minimos: {} }
+const semanaIgual = (h: HorarioDia): Record<number, HorarioDia> =>
+  Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { ...h }]))
+
+export const CONFIG_PADRAO: ConfigEscala = {
+  semana: semanaIgual({ aberto: true, abertura: 6, fechamento: 21 }),
+  especiais: [],
+  minimoPadrao: 2,
+  minimos: {},
+}
 
 function atualizar<T extends { id: string }>(key: string, id: string, dados: Partial<T>): T {
   const lista = ler<T>(key)
@@ -81,13 +89,23 @@ export const localEscalaRepository: EscalaRepository = {
   async obterConfigEscala() {
     const raw = localStorage.getItem(KEYS.config)
     if (!raw) return CONFIG_PADRAO
-    const salvo = JSON.parse(raw) as Partial<ConfigEscala> & { minimoPorHora?: number }
-    // Compatibilidade com a versão que tinha um mínimo único
-    const minimoPadrao = salvo.minimoPadrao ?? salvo.minimoPorHora ?? CONFIG_PADRAO.minimoPadrao
+    const salvo = JSON.parse(raw) as Partial<ConfigEscala> & {
+      minimoPorHora?: number
+      abertura?: number
+      fechamento?: number
+    }
+    // Compatibilidade com versões anteriores (horário único e mínimo único)
+    const semana =
+      salvo.semana ??
+      semanaIgual({
+        aberto: true,
+        abertura: salvo.abertura ?? 6,
+        fechamento: salvo.fechamento ?? 21,
+      })
     return {
-      abertura: salvo.abertura ?? CONFIG_PADRAO.abertura,
-      fechamento: salvo.fechamento ?? CONFIG_PADRAO.fechamento,
-      minimoPadrao,
+      semana,
+      especiais: salvo.especiais ?? [],
+      minimoPadrao: salvo.minimoPadrao ?? salvo.minimoPorHora ?? CONFIG_PADRAO.minimoPadrao,
       minimos: salvo.minimos ?? {},
     }
   },

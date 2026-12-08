@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { DadosEscala } from '../../data/useEscala'
 import { formatarData, hojeISO, parseData } from '../../utils/format'
-import { coberturaDoDia, deslocarDia, horaCurta, horasDoDia, inicioDaSemana, nomeDiaSemana } from '../../utils/escala'
+import { coberturaDoDia, deslocarDia, faixaGeral, horaCurta, horarioDoDia, inicioDaSemana, nomeDiaSemana } from '../../utils/escala'
 
 interface Props {
   escala: DadosEscala
@@ -14,7 +14,14 @@ export function CoberturaSemanaPage({ escala, data, setData, abrirDia }: Props) 
   const { funcionarios, turnos, indisponibilidades, config } = escala
   const inicio = inicioDaSemana(data)
   const dias = useMemo(() => Array.from({ length: 7 }, (_, i) => deslocarDia(inicio, i)), [inicio])
-  const horas = horasDoDia(config)
+  // Linhas: todas as horas em que a padaria abre em algum dia da semana exibida
+  const horas = useMemo(() => {
+    const todas = faixaGeral(config)
+    return todas.filter((h) => dias.some((d) => {
+      const hd = horarioDoDia(config, d)
+      return hd.aberto && h >= hd.abertura && h < hd.fechamento
+    }))
+  }, [config, dias])
   const hoje = hojeISO()
 
   const cobertura = useMemo(
@@ -67,12 +74,18 @@ export function CoberturaSemanaPage({ escala, data, setData, abrirDia }: Props) 
               <th className="col-hora"></th>
               {cobertura.map((d) => {
                 const faltas = d.horas.filter((h) => h.falta > 0).length
+                const hd = horarioDoDia(config, d.data)
                 return (
                   <th key={d.data} className={d.data === hoje ? 'hoje' : ''}>
                     <button className="cab-dia" onClick={() => abrirDia(d.data)}>
                       <span>{nomeDiaSemana(d.data, 'short')}</span>
                       <strong>{fmtCurto(d.data)}</strong>
-                      <span className={`badge ${faltas ? 'atrasada' : 'paga'}`}>{faltas ? `${faltas}h com falta` : 'Completo'}</span>
+                      {hd.especial && <span className="sub cab-especial">{hd.especial.descricao}</span>}
+                      {hd.aberto ? (
+                        <span className={`badge ${faltas ? 'atrasada' : 'paga'}`}>{faltas ? `${faltas}h com falta` : 'Completo'}</span>
+                      ) : (
+                        <span className="badge aberta">Fechado</span>
+                      )}
                     </button>
                   </th>
                 )
@@ -80,11 +93,12 @@ export function CoberturaSemanaPage({ escala, data, setData, abrirDia }: Props) 
             </tr>
           </thead>
           <tbody>
-            {horas.map((h, idx) => (
+            {horas.map((h) => (
               <tr key={h}>
                 <td className="col-hora">{horaCurta(h)}</td>
                 {cobertura.map((d) => {
-                  const c = d.horas[idx]
+                  const c = d.horas.find((x) => x.hora === h)
+                  if (!c) return <td key={d.data} className="cob fechado" title="Fechado">–</td>
                   const cls = c.falta > 0 ? (c.disponiveis < c.minimo ? 'sem-gente' : 'falta') : c.escalados > c.minimo ? 'sobra' : 'ok'
                   return (
                     <td

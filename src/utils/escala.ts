@@ -1,4 +1,4 @@
-import type { ConfigEscala, Funcionario, Indisponibilidade, Turno } from '../types'
+import type { ConfigEscala, Funcionario, HorarioDia, HorarioEspecial, Indisponibilidade, Turno } from '../types'
 import { paraISO, parseData } from './format'
 
 /** "HH:MM" → minutos desde 00:00 */
@@ -10,12 +10,31 @@ export function minutos(hm: string): number {
 export const horaTexto = (h: number) => `${String(h).padStart(2, '0')}:00`
 export const horaCurta = (h: number) => `${String(h).padStart(2, '0')}h`
 
-/** Horas de funcionamento: [abertura, ..., fechamento - 1] */
-export function horasDoDia(config: ConfigEscala): number[] {
+/** Horário de funcionamento da data: especial (feriado etc.) ou o do dia da semana */
+export function horarioDoDia(config: ConfigEscala, data: string): HorarioDia & { especial?: HorarioEspecial } {
+  const especial = config.especiais.find((e) => e.data === data)
+  if (especial) return { ...especial, especial }
+  return config.semana[parseData(data).getDay()]
+}
+
+/** Horas de funcionamento da data: [abertura, ..., fechamento - 1]; vazio se fechado */
+export function horasDoDia(config: ConfigEscala, data: string): number[] {
+  const h = horarioDoDia(config, data)
   const horas: number[] = []
-  for (let h = config.abertura; h < config.fechamento; h++) horas.push(h)
+  if (h.aberto) for (let i = h.abertura; i < h.fechamento; i++) horas.push(i)
   return horas
 }
+
+/** Faixa que cobre todos os horários configurados (para o mínimo por hora e visões de semana) */
+export function faixaGeral(config: ConfigEscala): number[] {
+  const abertos = [...Object.values(config.semana), ...config.especiais].filter((h) => h.aberto)
+  if (!abertos.length) return []
+  const ini = Math.min(...abertos.map((h) => h.abertura))
+  const fim = Math.max(...abertos.map((h) => h.fechamento))
+  return Array.from({ length: fim - ini }, (_, i) => ini + i)
+}
+
+export const textoHorario = (h: HorarioDia) => (h.aberto ? `${horaTexto(h.abertura)} – ${horaTexto(h.fechamento)}` : 'Fechado')
 
 /** Mínimo de funcionários exigido em uma hora */
 export function minimoNaHora(config: ConfigEscala, hora: number): number {
@@ -86,7 +105,7 @@ export function coberturaDoDia(
 ): CoberturaHora[] {
   const ativos = funcionarios.filter((f) => f.ativo)
   const escalas = new Map(ativos.map((f) => [f.id, horasEscaladas(turnos, f.id, data)]))
-  return horasDoDia(config).map((hora) => {
+  return horasDoDia(config, data).map((hora) => {
     let escalados = 0
     let disponiveis = 0
     for (const f of ativos) {

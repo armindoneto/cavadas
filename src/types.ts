@@ -66,11 +66,27 @@ export interface Turno {
   criadoEm: string
 }
 
-export interface ConfigEscala {
+/** Horário de funcionamento de um dia (horas cheias) */
+export interface HorarioDia {
+  aberto: boolean
   /** Hora de abertura (0–23) */
   abertura: number
   /** Hora de fechamento (1–24) */
   fechamento: number
+}
+
+/** Data com horário diferente do normal (feriado, véspera, evento…) */
+export interface HorarioEspecial extends HorarioDia {
+  id: string
+  data: string // YYYY-MM-DD
+  descricao: string
+}
+
+export interface ConfigEscala {
+  /** Horário normal de cada dia da semana (0 = domingo … 6 = sábado) */
+  semana: Record<number, HorarioDia>
+  /** Datas com horário especial; têm prioridade sobre o horário da semana */
+  especiais: HorarioEspecial[]
   /** Mínimo usado nas horas sem valor próprio */
   minimoPadrao: number
   /** Mínimo de funcionários para cada hora (chave = hora, 0–23) */

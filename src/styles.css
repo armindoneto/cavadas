@@ -455,3 +455,26 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .cal-dia { min-height: 70px; padding: 4px; }
   .cal-turno { font-size: 0.65rem; padding: 1px 3px; }
 }
+
+/* Horário de funcionamento */
+.painel { background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+.painel-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.painel-topo h2 { font-size: 1.05rem; }
+.painel .tabela { border-radius: 8px; }
+.tabela-semana td { padding: 6px 14px; }
+.tabela-semana td:first-child { width: 180px; }
+.tabela-semana td:nth-child(2) { width: 110px; }
+.horario { align-items: center; max-width: 280px; }
+.horario select { padding: 5px 8px; }
+.ok-salvo { color: var(--paga); font-size: 0.85rem; font-weight: 600; align-self: center; }
+.sel-ano { width: auto; }
+.lista-feriados { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; }
+.lista-feriados .check { font-weight: 400; }
+.data-feriado { display: inline-block; width: 44px; font-variant-numeric: tabular-nums; color: var(--texto-suave); }
+.modal:has(.lista-feriados) { max-width: 560px; }
+.segmentado button { font-size: 0.85rem; }
+.info-horario { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; padding: 5px 10px; border-radius: 999px; background: #f3e5d8; color: var(--marca-escura); font-weight: 600; }
+.info-horario.especial { background: var(--proxima-bg); color: var(--proxima); }
+.cob.fechado { background: #efebe5; color: #b9aea2; cursor: default; font-weight: 400; }
+.cab-especial { font-size: 0.66rem !important; color: var(--proxima) !important; text-transform: none !important; }
+.form label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; font-size: 0.9rem; }

@@ -10,12 +10,13 @@ import {
   horaCurta,
   horasDoDia,
   horasEscaladas,
+  horarioDoDia,
   horasParaIntervalos,
   indisponibilidadesNoDia,
   nomeDiaSemana,
+  textoHorario,
 } from '../../utils/escala'
 import { IndisponibilidadeForm } from './IndisponibilidadesPage'
-import { ConfigEscalaForm } from './ConfigEscalaForm'
 
 interface Props {
   escala: DadosEscala
@@ -23,6 +24,8 @@ interface Props {
   setData: (d: string) => void
   /** Usuário comum: apenas visualiza a escala */
   somenteLeitura?: boolean
+  /** Abre a página de horário de funcionamento */
+  abrirFuncionamento?: () => void
 }
 
 interface Arraste {
@@ -32,14 +35,15 @@ interface Arraste {
   atual: number
 }
 
-export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }: Props) {
+export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, abrirFuncionamento }: Props) {
   const { funcionarios, turnos, indisponibilidades, config, recarregar } = escala
   const [arraste, setArraste] = useState<Arraste | null>(null)
-  const [modal, setModal] = useState<'turno' | 'indisp' | 'config' | 'copiar' | null>(null)
+  const [modal, setModal] = useState<'turno' | 'indisp' | 'copiar' | null>(null)
   const hoje = hojeISO()
 
   const ativos = useMemo(() => funcionarios.filter((f) => f.ativo), [funcionarios])
-  const horas = horasDoDia(config)
+  const horario = horarioDoDia(config, data)
+  const horas = useMemo(() => horasDoDia(config, data), [config, data])
 
   const linhas = useMemo(
     () =>
@@ -106,13 +110,13 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
         </div>
         {!somenteLeitura && (
         <div className="botoes">
-          <button className="btn" onClick={() => setModal('config')}>
-            ⚙ Horários e mínimo
+          <button className="btn" onClick={abrirFuncionamento}>
+            ⚙ Funcionamento
           </button>
           <button className="btn" onClick={() => setModal('indisp')} disabled={!ativos.length}>
             + Indisponibilidade
           </button>
-          <button className="btn primario" onClick={() => setModal('turno')} disabled={!ativos.length}>
+          <button className="btn primario" onClick={() => setModal('turno')} disabled={!ativos.length || !horario.aberto}>
             + Escalar turno
           </button>
         </div>
@@ -130,6 +134,10 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
           ›
         </button>
         <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
+        <span className={`info-horario ${horario.especial ? 'especial' : ''}`} title="Horário de funcionamento do dia">
+          🕒 {textoHorario(horario)}
+          {horario.especial && ` · ${horario.especial.descricao}`}
+        </span>
         {data !== hoje && (
           <button className="btn link" onClick={() => setData(hoje)}>
             Hoje
@@ -138,7 +146,7 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
         <span className="espaco" />
         {!somenteLeitura && (
           <>
-            <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length}>
+            <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length || !horario.aberto}>
               Copiar de outro dia
             </button>
             <button className="btn pequeno perigo" onClick={limparDia} disabled={!linhas.some((l) => l.escaladas.size)}>
@@ -151,6 +159,10 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
       {ativos.length === 0 ? (
         <div className="vazio">
           {somenteLeitura ? 'Nenhum funcionário cadastrado.' : 'Cadastre funcionários no menu Escala → Funcionários para montar a escala.'}
+        </div>
+      ) : !horario.aberto ? (
+        <div className="vazio">
+          A padaria fica fechada neste dia{horario.especial ? ` (${horario.especial.descricao})` : ''}.
         </div>
       ) : (
         <>
@@ -280,9 +292,6 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
           }}
         />
       </Modal>
-      <Modal titulo="Horários e mínimo de pessoal" aberto={modal === 'config'} onFechar={() => setModal(null)}>
-        <ConfigEscalaForm escala={escala} onSalvo={() => setModal(null)} />
-      </Modal>
       <Modal titulo="Copiar escala de outro dia" aberto={modal === 'copiar'} onFechar={() => setModal(null)}>
         <CopiarForm escala={escala} data={data} onSalvo={() => setModal(null)} />
       </Modal>
@@ -291,10 +300,11 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
 }
 
 function TurnoForm({ escala, data, onSalvo }: { escala: DadosEscala; data: string; onSalvo: () => void }) {
-  const horas = horasDoDia(escala.config)
+  const horas = horasDoDia(escala.config, data)
+  const { fechamento } = horarioDoDia(escala.config, data)
   const [funcionarioId, setFuncionarioId] = useState('')
   const [inicio, setInicio] = useState(horas[0])
-  const [fim, setFim] = useState(Math.min(horas[0] + 8, escala.config.fechamento))
+  const [fim, setFim] = useState(Math.min(horas[0] + 8, fechamento))
   const [erro, setErro] = useState('')
 
   async function salvar(e: FormEvent) {
@@ -315,7 +325,7 @@ function TurnoForm({ escala, data, onSalvo }: { escala: DadosEscala; data: strin
     onSalvo()
   }
 
-  const opcoesFim = [...horas.slice(1), escala.config.fechamento]
+  const opcoesFim = [...horas.slice(1), fechamento]
   return (
     <form className="form" onSubmit={salvar}>
       <p className="sub">{formatarData(data)}</p>
@@ -380,7 +390,8 @@ function CopiarForm({ escala, data, onSalvo }: { escala: DadosEscala; data: stri
     for (const f of escala.funcionarios.filter((f) => f.ativo)) {
       const indisps = indisponibilidadesNoDia(escala.indisponibilidades, f.id, data)
       const horas = [...horasEscaladas(escala.turnos, f.id, origem)]
-      const permitidas = horas.filter((h) => !indisps.some((i) => cobreHora(i, h)))
+      const abertas = new Set(horasDoDia(escala.config, data))
+      const permitidas = horas.filter((h) => abertas.has(h) && !indisps.some((i) => cobreHora(i, h)))
       if (permitidas.length < horas.length) pulados.push(f.nome)
       await repo.definirTurnosDoDia(f.id, data, horasParaIntervalos(permitidas))
     }

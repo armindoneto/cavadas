@@ -66,9 +66,25 @@ create table if not exists turnos (
 
 create table if not exists config_escala (
   id int primary key default 1 check (id = 1),
-  abertura int not null default 6 check (abertura between 0 and 23),
-  fechamento int not null default 21 check (fechamento between 1 and 24),
   minimo_padrao int not null default 2 check (minimo_padrao >= 0)
+);
+
+-- Horário normal de cada dia da semana (0 = domingo … 6 = sábado)
+create table if not exists horario_semana (
+  dia_semana int primary key check (dia_semana between 0 and 6),
+  aberto boolean not null default true,
+  abertura int not null default 6 check (abertura between 0 and 23),
+  fechamento int not null default 21 check (fechamento between 1 and 24)
+);
+
+-- Feriados e datas com horário diferente do normal
+create table if not exists horarios_especiais (
+  id uuid primary key default gen_random_uuid(),
+  data date not null unique,
+  descricao text not null,
+  aberto boolean not null default true,
+  abertura int not null default 6 check (abertura between 0 and 23),
+  fechamento int not null default 21 check (fechamento between 1 and 24)
 );
 
 -- Mínimo de funcionários em cada hora (horas sem linha usam config_escala.minimo_padrao)
