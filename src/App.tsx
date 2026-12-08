@@ -95,7 +95,7 @@ export function App() {
       rotulo: 'Contas e Credores',
       icone: '💰',
       itens: [
-        { id: 'contas', rotulo: 'Contas a pagar', alerta: alertasContas },
+        { id: 'contas', rotulo: 'Contas', alerta: alertasContas },
         { id: 'fornecedores', rotulo: 'Credores' },
       ],
     },
