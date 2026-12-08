@@ -1,5 +1,5 @@
 import type { Categoria, Conta, Fornecedor } from '../types'
-import type { DataRepository } from './repository'
+import type { FinanceiroRepository } from './repository'
 
 const KEYS = {
   categorias: 'cavadas:categorias',
@@ -7,7 +7,7 @@ const KEYS = {
   contas: 'cavadas:contas',
 } as const
 
-function ler<T>(key: string): T[] {
+export function ler<T>(key: string): T[] {
   try {
     const raw = localStorage.getItem(key)
     return raw ? (JSON.parse(raw) as T[]) : []
@@ -16,12 +16,12 @@ function ler<T>(key: string): T[] {
   }
 }
 
-function gravar<T>(key: string, itens: T[]) {
+export function gravar<T>(key: string, itens: T[]) {
   localStorage.setItem(key, JSON.stringify(itens))
 }
 
-const agora = () => new Date().toISOString()
-const novoId = () => crypto.randomUUID()
+export const agora = () => new Date().toISOString()
+export const novoId = () => crypto.randomUUID()
 
 const CATEGORIAS_PADRAO = ['Farinhas e Grãos', 'Laticínios', 'Embalagens', 'Energia e Água', 'Manutenção']
 
@@ -34,7 +34,7 @@ function garantirCategoriasIniciais() {
   }
 }
 
-export const localRepository: DataRepository = {
+export const localRepository: FinanceiroRepository = {
   async listarCategorias() {
     garantirCategoriasIniciais()
     return ler<Categoria>(KEYS.categorias).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))

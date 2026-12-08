@@ -1,0 +1,118 @@
+import type { ConfigEscala, Funcionario, Indisponibilidade, Turno } from '../types'
+import { paraISO, parseData } from './format'
+
+/** "HH:MM" → minutos desde 00:00 */
+export function minutos(hm: string): number {
+  const [h, m] = hm.split(':').map(Number)
+  return h * 60 + (m || 0)
+}
+
+export const horaTexto = (h: number) => `${String(h).padStart(2, '0')}:00`
+export const horaCurta = (h: number) => `${String(h).padStart(2, '0')}h`
+
+/** Horas de funcionamento: [abertura, ..., fechamento - 1] */
+export function horasDoDia(config: ConfigEscala): number[] {
+  const horas: number[] = []
+  for (let h = config.abertura; h < config.fechamento; h++) horas.push(h)
+  return horas
+}
+
+/** Indisponibilidades de um funcionário que valem para a data. */
+export function indisponibilidadesNoDia(lista: Indisponibilidade[], funcionarioId: string, data: string) {
+  return lista.filter((i) => i.funcionarioId === funcionarioId && i.dataInicio <= data && data <= i.dataFim)
+}
+
+/** A indisponibilidade cobre (mesmo que parcialmente) a hora [h, h+1)? */
+export function cobreHora(i: Indisponibilidade, hora: number): boolean {
+  if (i.diaInteiro) return true
+  if (!i.horaInicio || !i.horaFim) return true
+  const ini = minutos(i.horaInicio)
+  const fim = minutos(i.horaFim)
+  return ini < (hora + 1) * 60 && fim > hora * 60
+}
+
+export function indisponivelNaHora(lista: Indisponibilidade[], funcionarioId: string, data: string, hora: number) {
+  return indisponibilidadesNoDia(lista, funcionarioId, data).some((i) => cobreHora(i, hora))
+}
+
+/** Conjunto de horas cheias em que o funcionário está escalado no dia. */
+export function horasEscaladas(turnos: Turno[], funcionarioId: string, data: string): Set<number> {
+  const horas = new Set<number>()
+  turnos
+    .filter((t) => t.funcionarioId === funcionarioId && t.data === data)
+    .forEach((t) => {
+      for (let m = minutos(t.horaInicio); m < minutos(t.horaFim); m += 60) horas.add(Math.floor(m / 60))
+    })
+  return horas
+}
+
+/** Converte horas soltas em intervalos contínuos: [6,7,8,12] → 06:00–09:00, 12:00–13:00 */
+export function horasParaIntervalos(horas: Iterable<number>) {
+  const ordenadas = [...new Set(horas)].sort((a, b) => a - b)
+  const intervalos: { horaInicio: string; horaFim: string }[] = []
+  let inicio: number | null = null
+  let anterior = -2
+  for (const h of ordenadas) {
+    if (h !== anterior + 1) {
+      if (inicio !== null) intervalos.push({ horaInicio: horaTexto(inicio), horaFim: horaTexto(anterior + 1) })
+      inicio = h
+    }
+    anterior = h
+  }
+  if (inicio !== null) intervalos.push({ horaInicio: horaTexto(inicio), horaFim: horaTexto(anterior + 1) })
+  return intervalos
+}
+
+export interface CoberturaHora {
+  hora: number
+  escalados: number
+  disponiveis: number
+  minimo: number
+  falta: number
+}
+
+/** Quantos estão escalados e quantos estariam disponíveis em cada hora do dia. */
+export function coberturaDoDia(
+  data: string,
+  funcionarios: Funcionario[],
+  turnos: Turno[],
+  indisponibilidades: Indisponibilidade[],
+  config: ConfigEscala,
+): CoberturaHora[] {
+  const ativos = funcionarios.filter((f) => f.ativo)
+  const escalas = new Map(ativos.map((f) => [f.id, horasEscaladas(turnos, f.id, data)]))
+  return horasDoDia(config).map((hora) => {
+    let escalados = 0
+    let disponiveis = 0
+    for (const f of ativos) {
+      const indisponivel = indisponivelNaHora(indisponibilidades, f.id, data, hora)
+      if (!indisponivel) disponiveis++
+      if (escalas.get(f.id)!.has(hora) && !indisponivel) escalados++
+    }
+    return { hora, escalados, disponiveis, minimo: config.minimoPorHora, falta: Math.max(0, config.minimoPorHora - escalados) }
+  })
+}
+
+export function deslocarDia(data: string, dias: number): string {
+  const d = parseData(data)
+  d.setDate(d.getDate() + dias)
+  return paraISO(d)
+}
+
+/** Segunda-feira da semana da data */
+export function inicioDaSemana(data: string): string {
+  const d = parseData(data)
+  const dia = (d.getDay() + 6) % 7 // segunda = 0
+  return deslocarDia(data, -dia)
+}
+
+export function nomeDiaSemana(data: string, formato: 'long' | 'short' = 'long'): string {
+  const t = parseData(data).toLocaleDateString('pt-BR', { weekday: formato })
+  return t.charAt(0).toUpperCase() + t.slice(1).replace('.', '')
+}
+
+export function descreverIndisponibilidade(i: Indisponibilidade): string {
+  const fmt = (d: string) => parseData(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const dias = i.dataInicio === i.dataFim ? fmt(i.dataInicio) : `${fmt(i.dataInicio)} a ${fmt(i.dataFim)}`
+  return i.diaInteiro ? `${dias} · dia inteiro` : `${dias} · ${i.horaInicio}–${i.horaFim}`
+}

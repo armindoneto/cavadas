@@ -28,3 +28,52 @@ export interface Conta {
 export type NovaCategoria = Pick<Categoria, 'nome'>
 export type NovoFornecedor = Pick<Fornecedor, 'nome' | 'categoriaId'>
 export type NovaConta = Pick<Conta, 'fornecedorId' | 'valor' | 'vencimento' | 'descricao'>
+
+/* ---------- Escala ---------- */
+
+export interface Funcionario {
+  id: string
+  nome: string
+  cargo?: string
+  ativo: boolean
+  criadoEm: string
+}
+
+/**
+ * Período em que o funcionário não pode trabalhar.
+ * Vale para cada dia entre dataInicio e dataFim (inclusive).
+ * Se diaInteiro for false, vale só entre horaInicio e horaFim desses dias.
+ */
+export interface Indisponibilidade {
+  id: string
+  funcionarioId: string
+  dataInicio: string // YYYY-MM-DD
+  dataFim: string // YYYY-MM-DD
+  diaInteiro: boolean
+  horaInicio?: string | null // HH:MM
+  horaFim?: string | null // HH:MM
+  motivo?: string
+  criadoEm: string
+}
+
+/** Turno escalado de um funcionário em um dia (intervalo contínuo). */
+export interface Turno {
+  id: string
+  funcionarioId: string
+  data: string // YYYY-MM-DD
+  horaInicio: string // HH:MM
+  horaFim: string // HH:MM
+  criadoEm: string
+}
+
+export interface ConfigEscala {
+  /** Hora de abertura (0–23) */
+  abertura: number
+  /** Hora de fechamento (1–24) */
+  fechamento: number
+  /** Quantidade mínima de funcionários por hora */
+  minimoPorHora: number
+}
+
+export type NovoFuncionario = Pick<Funcionario, 'nome' | 'cargo' | 'ativo'>
+export type NovaIndisponibilidade = Omit<Indisponibilidade, 'id' | 'criadoEm'>

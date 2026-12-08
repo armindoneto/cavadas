@@ -1,5 +1,11 @@
 import type {
   Categoria,
+  ConfigEscala,
+  Funcionario,
+  Indisponibilidade,
+  NovaIndisponibilidade,
+  NovoFuncionario,
+  Turno,
   Conta,
   Fornecedor,
   NovaCategoria,
@@ -13,7 +19,7 @@ import type {
  * Para migrar ao Supabase, basta criar outra implementação desta interface
  * e trocá-la em src/data/index.ts — as telas não precisam mudar.
  */
-export interface DataRepository {
+export interface FinanceiroRepository {
   listarCategorias(): Promise<Categoria[]>
   criarCategoria(dados: NovaCategoria): Promise<Categoria>
 
@@ -27,3 +33,28 @@ export interface DataRepository {
   atualizarConta(id: string, dados: Partial<Omit<Conta, 'id' | 'criadoEm'>>): Promise<Conta>
   removerConta(id: string): Promise<void>
 }
+
+export interface EscalaRepository {
+  listarFuncionarios(): Promise<Funcionario[]>
+  criarFuncionario(dados: NovoFuncionario): Promise<Funcionario>
+  atualizarFuncionario(id: string, dados: Partial<NovoFuncionario>): Promise<Funcionario>
+  removerFuncionario(id: string): Promise<void>
+
+  listarIndisponibilidades(): Promise<Indisponibilidade[]>
+  criarIndisponibilidade(dados: NovaIndisponibilidade): Promise<Indisponibilidade>
+  atualizarIndisponibilidade(id: string, dados: Partial<NovaIndisponibilidade>): Promise<Indisponibilidade>
+  removerIndisponibilidade(id: string): Promise<void>
+
+  listarTurnos(): Promise<Turno[]>
+  /** Substitui os turnos do funcionário no dia pelos intervalos informados. */
+  definirTurnosDoDia(
+    funcionarioId: string,
+    data: string,
+    intervalos: { horaInicio: string; horaFim: string }[],
+  ): Promise<void>
+
+  obterConfigEscala(): Promise<ConfigEscala>
+  salvarConfigEscala(config: ConfigEscala): Promise<ConfigEscala>
+}
+
+export type DataRepository = FinanceiroRepository & EscalaRepository

@@ -27,3 +27,49 @@ create table if not exists contas (
 
 create index if not exists contas_vencimento_idx on contas (vencimento);
 create index if not exists contas_fornecedor_idx on contas (fornecedor_id);
+
+-- ---------- Escala ----------
+
+create table if not exists funcionarios (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  cargo text,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+
+-- Período em que o funcionário não pode trabalhar.
+-- Se dia_inteiro = false, vale só entre hora_inicio e hora_fim de cada dia do período.
+create table if not exists indisponibilidades (
+  id uuid primary key default gen_random_uuid(),
+  funcionario_id uuid not null references funcionarios (id) on delete cascade,
+  data_inicio date not null,
+  data_fim date not null,
+  dia_inteiro boolean not null default true,
+  hora_inicio time,
+  hora_fim time,
+  motivo text,
+  criado_em timestamptz not null default now(),
+  check (data_fim >= data_inicio),
+  check (dia_inteiro or (hora_inicio is not null and hora_fim is not null and hora_fim > hora_inicio))
+);
+
+create table if not exists turnos (
+  id uuid primary key default gen_random_uuid(),
+  funcionario_id uuid not null references funcionarios (id) on delete cascade,
+  data date not null,
+  hora_inicio time not null,
+  hora_fim time not null,
+  criado_em timestamptz not null default now(),
+  check (hora_fim > hora_inicio)
+);
+
+create table if not exists config_escala (
+  id int primary key default 1 check (id = 1),
+  abertura int not null default 6 check (abertura between 0 and 23),
+  fechamento int not null default 21 check (fechamento between 1 and 24),
+  minimo_por_hora int not null default 2 check (minimo_por_hora >= 0)
+);
+
+create index if not exists indisp_periodo_idx on indisponibilidades (data_inicio, data_fim);
+create index if not exists turnos_data_idx on turnos (data);

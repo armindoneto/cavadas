@@ -1,6 +1,6 @@
 # Cavadas Padaria · Gestão
 
-Esboço do sistema de gestão da Cavadas Padaria. Primeiro módulo: **Contas e Fornecedores**.
+Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Fornecedores** e **Escala**.
 
 ## Funcionalidades
 
@@ -12,6 +12,18 @@ Esboço do sistema de gestão da Cavadas Padaria. Primeiro módulo: **Contas e F
   - Aviso visual por situação: **paga** (verde), **vence em até 7 dias** (amarelo), **atrasada** (vermelho).
   - Filtros rápidos por situação, marcar/desmarcar como paga, editar e excluir.
   - Alerta quando há contas atrasadas em outros meses.
+
+### Escala
+
+- **Funcionários**: cadastro com nome e função; podem ser desativados sem perder o histórico.
+- **Indisponibilidades**: períodos em que o funcionário não pode trabalhar — dias inteiros
+  ou apenas algumas horas (o horário vale para cada dia do período), com motivo opcional.
+- **Escala do dia**: grade funcionários × horas. Clique ou arraste para escalar/remover.
+  Horas indisponíveis ficam bloqueadas. Mostra, por hora, quantos estão escalados e quantos
+  estariam disponíveis, destacando as horas abaixo do mínimo. Permite copiar a escala de outro dia.
+- **Cobertura da semana**: mapa de calor dias × horas com escalados/mínimo, para identificar
+  rapidamente dias e horários com falta de pessoal.
+- **Horários e mínimo**: horário de funcionamento e quantidade mínima de funcionários por hora.
 
 ## Como rodar
 
@@ -28,8 +40,8 @@ O acesso a dados passa pela interface `DataRepository` (`src/data/repository.ts`
 Para conectar ao Supabase:
 
 1. Rodar `supabase/schema.sql` no projeto Supabase.
-2. Criar `src/data/supabaseRepository.ts` implementando `DataRepository`.
-3. Trocar a implementação exportada em `src/data/index.ts`.
+2. Criar implementações de `FinanceiroRepository` e `EscalaRepository` usando o Supabase.
+3. Trocar as implementações combinadas em `src/data/index.ts`.
 
 As telas não precisam ser alteradas.
 
@@ -39,7 +51,8 @@ As telas não precisam ser alteradas.
 src/
   data/        camada de dados (interface, localStorage, hook useDados)
   pages/       ContasPage, FornecedoresPage
+  pages/escala EscalaDia, CoberturaSemana, Funcionarios, Indisponibilidades
   components/  Modal, CategoriaSelect
-  utils/       formatação (moeda, datas) e cálculo de situação das contas
+  utils/       formatação, situação das contas e cálculos de escala/cobertura
 supabase/      esquema SQL para a futura migração
 ```
