@@ -74,7 +74,21 @@ h2 { font-size: 1.15rem; }
   font-size: 0.72rem;
   padding: 1px 7px;
 }
-.menu-rodape { margin-top: auto; font-size: 0.72rem; opacity: 0.5; padding: 0 8px; }
+.menu-rodape { margin-top: auto; font-size: 0.72rem; padding: 0 8px; }
+.menu-rodape p { margin: 0 0 8px; opacity: 0.5; }
+.backup { display: flex; gap: 6px; }
+.backup button {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: inherit;
+  border-radius: 6px;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.backup button:hover { background: rgba(255, 255, 255, 0.14); }
 
 /* Conteúdo */
 .conteudo { flex: 1; padding: 28px 32px; min-width: 0; }
@@ -331,7 +345,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .marca { padding-bottom: 10px; }
   .marca img { max-width: 180px; }
   .menu { width: auto; padding: 12px; }
-  .menu-rodape { display: none; }
+  .menu-rodape { margin-top: 12px; }
   .conteudo { padding: 18px 14px; }
   .tabela { display: block; overflow-x: auto; }
   .col-nome { min-width: 130px; }

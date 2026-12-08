@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { exportarDados, importarDados } from './data/backup'
 import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
 import { ContasPage } from './pages/ContasPage'
@@ -33,6 +34,19 @@ export function App() {
   const escala = useEscala()
   const [pagina, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
   const [dataEscala, setDataEscala] = useState(hojeISO())
+  const inputBackup = useRef<HTMLInputElement>(null)
+
+  async function aoImportar(arquivo: File | undefined) {
+    if (inputBackup.current) inputBackup.current.value = ''
+    if (!arquivo) return
+    if (!confirm(`Importar "${arquivo.name}"?\n\nTodos os dados atuais deste navegador serão substituídos pelos do arquivo.`)) return
+    try {
+      await importarDados(arquivo)
+      window.location.reload()
+    } catch (e) {
+      alert((e as Error).message)
+    }
+  }
 
   useEffect(() => localStorage.setItem(CHAVE_PAGINA, pagina), [pagina])
 
@@ -144,7 +158,24 @@ export function App() {
             )
           })}
         </nav>
-        <p className="menu-rodape">Dados salvos neste navegador</p>
+        <div className="menu-rodape">
+          <p>Dados salvos neste navegador</p>
+          <div className="backup">
+            <button onClick={exportarDados} title="Baixar um arquivo com todos os dados">
+              ⬇ Exportar
+            </button>
+            <button onClick={() => inputBackup.current?.click()} title="Carregar dados de um arquivo exportado">
+              ⬆ Importar
+            </button>
+            <input
+              ref={inputBackup}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => aoImportar(e.target.files?.[0])}
+            />
+          </div>
+        </div>
       </aside>
       <main className="conteudo">{renderPagina()}</main>
     </div>
