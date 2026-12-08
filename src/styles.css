@@ -500,12 +500,14 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .rel-cabecalho div { text-align: right; }
 .rel-cabecalho h1 { font-size: 16pt; color: #46240f; }
 .rel-cabecalho p { margin: 2px 0 0; font-size: 12pt; }
-.rel-resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 6mm; }
+.rel-resumo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; margin-bottom: 6mm; }
 .rel-resumo div { border: 1px solid #d9cfc3; border-radius: 3mm; padding: 3mm 4mm; display: flex; flex-direction: column; }
 .rel-resumo span { font-size: 8pt; color: #6b5e53; text-transform: uppercase; letter-spacing: 0.03em; }
-.rel-resumo strong { font-size: 12pt; }
+.rel-resumo strong { font-size: 11pt; }
 .rel-resumo small { font-size: 8pt; color: #6b5e53; }
 .rel-resumo .alerta { border-color: #c0392b; }
+.rel-resumo .destaque { border: 1.5px solid #2e7d4f; background: #eef8f1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rel-resumo .destaque strong { color: #2e7d4f; }
 .rel-resumo .alerta strong { color: #c0392b; }
 .rel-tabela { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
 .rel-tabela th { text-align: left; font-size: 7.5pt; text-transform: uppercase; color: #6b5e53; border-bottom: 1.5px solid #46240f; padding: 2mm 1.5mm; }

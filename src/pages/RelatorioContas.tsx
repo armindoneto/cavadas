@@ -28,7 +28,8 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
 
   const soma = (f: (c: Conta) => boolean) => lista.filter(f).reduce((s, c) => s + c.valor, 0)
   const conta = (f: (c: Conta) => boolean) => lista.filter(f).length
-  const pagas = (c: Conta) => c.pago
+  const pelaPadaria = (c: Conta) => c.pago && !c.pagoPor
+  const porOutros = (c: Conta) => c.pago && !!c.pagoPor
   const atrasadas = (c: Conta) => statusDaConta(c, hoje) === 'atrasada'
   const aVencer = (c: Conta) => !c.pago && !atrasadas(c)
   const porTerceiros = lista.filter((c) => c.pago && c.pagoPor)
@@ -75,10 +76,15 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
             <strong>{formatarMoeda(soma(() => true))}</strong>
             <small>{lista.length} conta(s)</small>
           </div>
+          <div className="destaque">
+            <span>Pago pela padaria</span>
+            <strong>{formatarMoeda(soma(pelaPadaria))}</strong>
+            <small>{conta(pelaPadaria)} conta(s)</small>
+          </div>
           <div>
-            <span>Pago</span>
-            <strong>{formatarMoeda(soma(pagas))}</strong>
-            <small>{conta(pagas)} conta(s)</small>
+            <span>Pago por outras pessoas</span>
+            <strong>{formatarMoeda(soma(porOutros))}</strong>
+            <small>{conta(porOutros)} conta(s)</small>
           </div>
           <div>
             <span>A vencer</span>
@@ -162,7 +168,9 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
               ))}
             </ul>
             <p>
-              Total pago por outras pessoas: <strong>{formatarMoeda(porTerceiros.reduce((s, c) => s + c.valor, 0))}</strong>
+              Total pago por outras pessoas: <strong>{formatarMoeda(soma(porOutros))}</strong>
+              {' · '}
+              Total pago pela padaria: <strong>{formatarMoeda(soma(pelaPadaria))}</strong>
             </p>
           </section>
         )}
