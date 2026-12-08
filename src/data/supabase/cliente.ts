@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-const URL = import.meta.env.VITE_SUPABASE_URL
+// Aceita a URL com ou sem "/rest/v1" no final (a biblioteca acrescenta sozinha)
+const URL = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '')
 // Chave pública (publishable ou anon). Nunca use aqui a chave secreta/service_role.
 const CHAVE = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
 
