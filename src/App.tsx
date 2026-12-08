@@ -19,11 +19,7 @@ export function App() {
     <div className="app">
       <aside className="menu">
         <div className="marca">
-          <span className="marca-icone">🥖</span>
-          <div>
-            <strong>Cavadas</strong>
-            <span>Padaria</span>
-          </div>
+          <img src="/logo-claro.png" alt="Cavadas Padaria" />
         </div>
         <nav>
           <p className="menu-grupo">Contas e Fornecedores</p>
