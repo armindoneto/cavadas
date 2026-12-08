@@ -39,6 +39,11 @@ h2 { font-size: 1.15rem; }
   display: flex;
   flex-direction: column;
   padding: 20px 12px;
+  /* Menu fixo: acompanha a rolagem da página */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 .marca { padding: 4px 8px 22px; }
 .marca img { display: block; width: 100%; height: auto; }
@@ -344,7 +349,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .app { flex-direction: column; }
   .marca { padding-bottom: 10px; }
   .marca img { max-width: 180px; }
-  .menu { width: auto; padding: 12px; }
+  .menu { width: auto; padding: 12px; position: static; height: auto; }
   .menu-rodape { margin-top: 12px; }
   .conteudo { padding: 18px 14px; }
   .tabela { display: block; overflow-x: auto; }
@@ -369,3 +374,27 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .contador-num input { width: 40px; height: 28px; padding: 0; text-align: center; border-radius: 0; border-left: 0; border-right: 0; -moz-appearance: textfield; }
 .contador-num input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .cartoes.unico { max-width: 320px; }
+
+/* Perfil */
+.btn-admin {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-admin:hover { background: rgba(255, 255, 255, 0.08); }
+.btn-admin.ativo { background: var(--marca); border-color: var(--marca); }
+.btn-admin small { font-weight: 400; opacity: 0.8; text-decoration: underline; }
+.grade-escala.leitura .celula { cursor: default; }
+.grade-escala.leitura .celula.livre:hover { background: none; }
+.grade-escala.leitura .celula.escalado:hover { background: var(--marca); }

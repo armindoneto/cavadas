@@ -21,6 +21,8 @@ interface Props {
   escala: DadosEscala
   data: string
   setData: (d: string) => void
+  /** Usuário comum: apenas visualiza a escala */
+  somenteLeitura?: boolean
 }
 
 interface Arraste {
@@ -30,7 +32,7 @@ interface Arraste {
   atual: number
 }
 
-export function EscalaDiaPage({ escala, data, setData }: Props) {
+export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }: Props) {
   const { funcionarios, turnos, indisponibilidades, config, recarregar } = escala
   const [arraste, setArraste] = useState<Arraste | null>(null)
   const [modal, setModal] = useState<'turno' | 'indisp' | 'config' | 'copiar' | null>(null)
@@ -98,8 +100,13 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
       <header className="pagina-topo">
         <div>
           <h1>Escala do dia</h1>
-          <p className="sub">Clique ou arraste nas horas para escalar. Arraste sobre horas já escaladas para remover.</p>
+          <p className="sub">
+            {somenteLeitura
+              ? 'Visualização da escala. Para alterar, acesse a Administração.'
+              : 'Clique ou arraste nas horas para escalar. Arraste sobre horas já escaladas para remover.'}
+          </p>
         </div>
+        {!somenteLeitura && (
         <div className="botoes">
           <button className="btn" onClick={() => setModal('config')}>
             ⚙ Horários e mínimo
@@ -111,6 +118,7 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
             + Escalar turno
           </button>
         </div>
+        )}
       </header>
 
       <div className="seletor-mes">
@@ -130,16 +138,22 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
           </button>
         )}
         <span className="espaco" />
-        <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length}>
-          Copiar de outro dia
-        </button>
-        <button className="btn pequeno perigo" onClick={limparDia} disabled={!linhas.some((l) => l.escaladas.size)}>
-          Limpar dia
-        </button>
+        {!somenteLeitura && (
+          <>
+            <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length}>
+              Copiar de outro dia
+            </button>
+            <button className="btn pequeno perigo" onClick={limparDia} disabled={!linhas.some((l) => l.escaladas.size)}>
+              Limpar dia
+            </button>
+          </>
+        )}
       </div>
 
       {ativos.length === 0 ? (
-        <div className="vazio">Cadastre funcionários no menu Escala → Funcionários para montar a escala.</div>
+        <div className="vazio">
+          {somenteLeitura ? 'Nenhum funcionário cadastrado.' : 'Cadastre funcionários no menu Escala → Funcionários para montar a escala.'}
+        </div>
       ) : (
         <>
           <div className="cartoes">
@@ -175,7 +189,7 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
           )}
 
           <div className="grade-escala-wrap">
-            <table className="grade-escala">
+            <table className={`grade-escala ${somenteLeitura ? 'leitura' : ''}`}>
               <thead>
                 <tr>
                   <th className="col-nome">Funcionário</th>
@@ -213,7 +227,15 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
                           key={h}
                           className={`celula ${cls}`}
                           title={
-                            esc && ind
+                            somenteLeitura
+                              ? esc && ind
+                                ? 'Escalado, mas indisponível neste horário'
+                                : esc
+                                  ? 'Escalado'
+                                  : ind
+                                    ? 'Indisponível'
+                                    : 'Não escalado'
+                              : esc && ind
                               ? 'Escalado, mas indisponível neste horário'
                               : ind
                                 ? 'Indisponível'
@@ -223,7 +245,7 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
                           }
                           onMouseDown={(e) => {
                             e.preventDefault()
-                            if (ind && !esc) return
+                            if (somenteLeitura || (ind && !esc)) return
                             setArraste({ funcionarioId: f.id, modo: esc ? 'remover' : 'adicionar', inicio: h, atual: h })
                           }}
                           onMouseEnter={() => arraste?.funcionarioId === f.id && setArraste({ ...arraste, atual: h })}

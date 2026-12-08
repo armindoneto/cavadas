@@ -28,11 +28,16 @@ interface GrupoMenu {
 }
 
 const CHAVE_PAGINA = 'cavadas:pagina'
+const CHAVE_PERFIL = 'cavadas:perfil'
 
 export function App() {
   const dados = useDados()
   const escala = useEscala()
-  const [pagina, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
+  // Perfil temporário: sem login por enquanto, basta clicar em "Administração"
+  const [admin, setAdmin] = useState(() => localStorage.getItem(CHAVE_PERFIL) === 'admin')
+  const [paginaSalva, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
+  // Usuário comum só vê a escala do dia
+  const pagina: Pagina = admin ? paginaSalva : 'escala-dia'
   const [dataEscala, setDataEscala] = useState(hojeISO())
   const inputBackup = useRef<HTMLInputElement>(null)
 
@@ -48,7 +53,17 @@ export function App() {
     }
   }
 
-  useEffect(() => localStorage.setItem(CHAVE_PAGINA, pagina), [pagina])
+  useEffect(() => localStorage.setItem(CHAVE_PAGINA, paginaSalva), [paginaSalva])
+  useEffect(() => localStorage.setItem(CHAVE_PERFIL, admin ? 'admin' : 'usuario'), [admin])
+
+  function alternarAdmin() {
+    if (admin) {
+      setAdmin(false)
+      return
+    }
+    setAdmin(true)
+    setAbertos((s) => new Set([...s, 'escala']))
+  }
 
   const alertasContas = dados.contas.filter((c) => {
     const s = statusDaConta(c)
@@ -62,7 +77,7 @@ export function App() {
     ).length
   }, [escala])
 
-  const grupos: GrupoMenu[] = [
+  const todosGrupos: GrupoMenu[] = [
     {
       id: 'financeiro',
       rotulo: 'Contas e Fornecedores',
@@ -85,8 +100,12 @@ export function App() {
     },
   ]
 
+  const grupos: GrupoMenu[] = admin
+    ? todosGrupos
+    : [{ ...todosGrupos[1], itens: todosGrupos[1].itens.filter((i) => i.id === 'escala-dia') }]
+
   const grupoAtual = grupos.find((g) => g.itens.some((i) => i.id === pagina))?.id
-  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual] : []))
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual, 'escala'] : ['escala']))
   const alternarGrupo = (id: string) =>
     setAbertos((s) => {
       const n = new Set(s)
@@ -103,7 +122,7 @@ export function App() {
       case 'fornecedores':
         return <FornecedoresPage dados={dados} />
       case 'escala-dia':
-        return <EscalaDiaPage escala={escala} data={dataEscala} setData={setDataEscala} />
+        return <EscalaDiaPage escala={escala} data={dataEscala} setData={setDataEscala} somenteLeitura={!admin} />
       case 'escala-semana':
         return (
           <CoberturaSemanaPage
@@ -159,7 +178,8 @@ export function App() {
           })}
         </nav>
         <div className="menu-rodape">
-          <p>Dados salvos neste navegador</p>
+          {admin && <p>Dados salvos neste navegador</p>}
+          {admin && (
           <div className="backup">
             <button onClick={exportarDados} title="Baixar um arquivo com todos os dados">
               ⬇ Exportar
@@ -175,6 +195,17 @@ export function App() {
               onChange={(e) => aoImportar(e.target.files?.[0])}
             />
           </div>
+          )}
+          <button className={`btn-admin ${admin ? 'ativo' : ''}`} onClick={alternarAdmin}>
+            {admin ? (
+              <>
+                <span>🔓 Administração</span>
+                <small>Sair</small>
+              </>
+            ) : (
+              <span>🔒 Administração</span>
+            )}
+          </button>
         </div>
       </aside>
       <main className="conteudo">{renderPagina()}</main>

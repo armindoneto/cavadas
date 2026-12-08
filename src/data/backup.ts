@@ -2,7 +2,7 @@
 // Exporta/importa todas as chaves "cavadas:*" em um arquivo JSON.
 
 const PREFIXO = 'cavadas:'
-const IGNORAR = new Set(['cavadas:pagina'])
+const IGNORAR = new Set(['cavadas:pagina', 'cavadas:perfil'])
 
 interface Backup {
   app: 'cavadas'
