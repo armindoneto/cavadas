@@ -136,7 +136,7 @@ input:focus, select:focus { outline: 2px solid #e2b89d; border-color: var(--marc
 .chip.ativo { background: var(--texto); color: #fff; border-color: var(--texto); }
 
 /* Cartões de resumo */
-.cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .cartao {
   background: var(--superficie);
   border: 1px solid var(--borda);
@@ -338,3 +338,20 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .pagina-topo { flex-direction: column; }
   .grade-2 { grid-template-columns: 1fr; }
 }
+
+/* Mínimo por hora */
+.modal:has(.grade-minimos) { max-width: 620px; }
+.rotulo-campo { font-size: 0.85rem; font-weight: 600; margin: 0 0 8px; }
+.faixa { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 10px; padding: 8px 10px; background: #fbf9f6; border: 1px solid var(--borda); border-radius: 8px; }
+.faixa select { width: auto; padding: 5px 6px; }
+.faixa input { width: 60px; padding: 5px 6px; }
+.grade-minimos { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.grade-minimos label { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--borda); border-radius: 8px; font-size: 0.78rem; font-weight: 600; color: var(--texto-suave); }
+.grade-minimos label.zero { opacity: 0.55; }
+.contador-num { display: flex; align-items: center; }
+.contador-num button { width: 24px; height: 28px; border: 1px solid var(--borda); background: var(--superficie); cursor: pointer; font: inherit; }
+.contador-num button:first-child { border-radius: 6px 0 0 6px; }
+.contador-num button:last-child { border-radius: 0 6px 6px 0; }
+.contador-num input { width: 40px; height: 28px; padding: 0; text-align: center; border-radius: 0; border-left: 0; border-right: 0; -moz-appearance: textfield; }
+.contador-num input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.cartoes.unico { max-width: 320px; }

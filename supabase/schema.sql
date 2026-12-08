@@ -68,7 +68,13 @@ create table if not exists config_escala (
   id int primary key default 1 check (id = 1),
   abertura int not null default 6 check (abertura between 0 and 23),
   fechamento int not null default 21 check (fechamento between 1 and 24),
-  minimo_por_hora int not null default 2 check (minimo_por_hora >= 0)
+  minimo_padrao int not null default 2 check (minimo_padrao >= 0)
+);
+
+-- Mínimo de funcionários em cada hora (horas sem linha usam config_escala.minimo_padrao)
+create table if not exists minimos_por_hora (
+  hora int primary key check (hora between 0 and 23),
+  minimo int not null check (minimo >= 0)
 );
 
 create index if not exists indisp_periodo_idx on indisponibilidades (data_inicio, data_fim);

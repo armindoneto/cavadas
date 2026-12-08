@@ -31,7 +31,7 @@ export function CoberturaSemanaPage({ escala, data, setData, abrirDia }: Props) 
       <header className="pagina-topo">
         <div>
           <h1>Cobertura da semana</h1>
-          <p className="sub">Funcionários escalados por hora, comparados ao mínimo de {config.minimoPorHora}. Clique em um dia para editar.</p>
+          <p className="sub">Funcionários escalados / mínimo exigido em cada hora. Clique em um dia para editar.</p>
         </div>
       </header>
 
@@ -52,7 +52,7 @@ export function CoberturaSemanaPage({ escala, data, setData, abrirDia }: Props) 
         )}
       </div>
 
-      <div className="cartoes">
+      <div className="cartoes unico">
         <div className={`cartao ${totalFalta ? 'atrasada' : 'paga'}`}>
           <span className="cartao-rotulo">Horas com falta na semana</span>
           <strong>{totalFalta || 'Nenhuma'}</strong>

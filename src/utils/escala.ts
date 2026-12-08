@@ -17,6 +17,11 @@ export function horasDoDia(config: ConfigEscala): number[] {
   return horas
 }
 
+/** Mínimo de funcionários exigido em uma hora */
+export function minimoNaHora(config: ConfigEscala, hora: number): number {
+  return config.minimos[hora] ?? config.minimoPadrao
+}
+
 /** Indisponibilidades de um funcionário que valem para a data. */
 export function indisponibilidadesNoDia(lista: Indisponibilidade[], funcionarioId: string, data: string) {
   return lista.filter((i) => i.funcionarioId === funcionarioId && i.dataInicio <= data && data <= i.dataFim)
@@ -89,7 +94,8 @@ export function coberturaDoDia(
       if (!indisponivel) disponiveis++
       if (escalas.get(f.id)!.has(hora) && !indisponivel) escalados++
     }
-    return { hora, escalados, disponiveis, minimo: config.minimoPorHora, falta: Math.max(0, config.minimoPorHora - escalados) }
+    const minimo = minimoNaHora(config, hora)
+    return { hora, escalados, disponiveis, minimo, falta: Math.max(0, minimo - escalados) }
   })
 }
 

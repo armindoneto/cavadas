@@ -9,7 +9,7 @@ const KEYS = {
   config: 'cavadas:config-escala',
 } as const
 
-export const CONFIG_PADRAO: ConfigEscala = { abertura: 6, fechamento: 21, minimoPorHora: 2 }
+export const CONFIG_PADRAO: ConfigEscala = { abertura: 6, fechamento: 21, minimoPadrao: 2, minimos: {} }
 
 function atualizar<T extends { id: string }>(key: string, id: string, dados: Partial<T>): T {
   const lista = ler<T>(key)
@@ -80,7 +80,16 @@ export const localEscalaRepository: EscalaRepository = {
 
   async obterConfigEscala() {
     const raw = localStorage.getItem(KEYS.config)
-    return raw ? { ...CONFIG_PADRAO, ...(JSON.parse(raw) as ConfigEscala) } : CONFIG_PADRAO
+    if (!raw) return CONFIG_PADRAO
+    const salvo = JSON.parse(raw) as Partial<ConfigEscala> & { minimoPorHora?: number }
+    // Compatibilidade com a versão que tinha um mínimo único
+    const minimoPadrao = salvo.minimoPadrao ?? salvo.minimoPorHora ?? CONFIG_PADRAO.minimoPadrao
+    return {
+      abertura: salvo.abertura ?? CONFIG_PADRAO.abertura,
+      fechamento: salvo.fechamento ?? CONFIG_PADRAO.fechamento,
+      minimoPadrao,
+      minimos: salvo.minimos ?? {},
+    }
   },
 
   async salvarConfigEscala(config) {

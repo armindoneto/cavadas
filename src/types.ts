@@ -71,8 +71,10 @@ export interface ConfigEscala {
   abertura: number
   /** Hora de fechamento (1–24) */
   fechamento: number
-  /** Quantidade mínima de funcionários por hora */
-  minimoPorHora: number
+  /** Mínimo usado nas horas sem valor próprio */
+  minimoPadrao: number
+  /** Mínimo de funcionários para cada hora (chave = hora, 0–23) */
+  minimos: Record<number, number>
 }
 
 export type NovoFuncionario = Pick<Funcionario, 'nome' | 'cargo' | 'ativo'>

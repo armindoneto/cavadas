@@ -146,7 +146,7 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
             <div className={`cartao ${horasComFalta.length ? 'atrasada' : 'paga'}`}>
               <span className="cartao-rotulo">Horas com falta de pessoal</span>
               <strong>{horasComFalta.length ? `${horasComFalta.length} hora(s)` : 'Nenhuma'}</strong>
-              <span className="sub">Mínimo de {config.minimoPorHora} por hora</span>
+              <span className="sub">Comparado ao mínimo de cada hora</span>
             </div>
             <div className={`cartao ${horasSemGente.length ? 'atrasada' : ''}`}>
               <span className="cartao-rotulo">Horas sem gente disponível suficiente</span>
@@ -237,6 +237,15 @@ export function EscalaDiaPage({ escala, data, setData }: Props) {
                 ))}
               </tbody>
               <tfoot>
+                <tr className="linha-suave">
+                  <td className="col-nome">Mínimo</td>
+                  {cobertura.map((c) => (
+                    <td key={c.hora} className="contagem">
+                      {c.minimo}
+                    </td>
+                  ))}
+                  <td className="col-total" />
+                </tr>
                 <tr>
                   <td className="col-nome">Escalados</td>
                   {cobertura.map((c) => (
