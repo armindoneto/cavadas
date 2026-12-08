@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { exportarDados, importarDados } from './data/backup'
+import { acesso } from './data/acesso'
+import { usandoSupabase } from './data/supabase/cliente'
+import { Modal } from './components/Modal'
+import { AlterarSenhaForm, EntrarForm } from './components/SenhaForms'
 import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
 import { ContasPage } from './pages/ContasPage'
@@ -43,13 +47,14 @@ interface GrupoMenu {
 }
 
 const CHAVE_PAGINA = 'cavadas:pagina'
-const CHAVE_PERFIL = 'cavadas:perfil'
 
 export function App() {
   const dados = useDados()
   const escala = useEscala()
-  // Perfil temporário: sem login por enquanto, basta clicar em "Administração"
-  const [admin, setAdmin] = useState(() => localStorage.getItem(CHAVE_PERFIL) === 'admin')
+  // Administração: com Supabase exige a senha guardada no banco; no modo local, basta clicar
+  const [admin, setAdmin] = useState(false)
+  const [verificandoAcesso, setVerificandoAcesso] = useState(true)
+  const [modalSenha, setModalSenha] = useState<'entrar' | 'alterar' | null>(null)
   const [paginaSalva, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
   const pagina: Pagina = admin || PAGINAS_COMUM.includes(paginaSalva) ? paginaSalva : 'escala-dia'
   const [dataEscala, setDataEscala] = useState(hojeISO())
@@ -58,25 +63,64 @@ export function App() {
   async function aoImportar(arquivo: File | undefined) {
     if (inputBackup.current) inputBackup.current.value = ''
     if (!arquivo) return
-    if (!confirm(`Importar "${arquivo.name}"?\n\nTodos os dados atuais deste navegador serão substituídos pelos do arquivo.`)) return
+    const onde = usandoSupabase ? 'do banco de dados' : 'deste navegador'
+    if (!confirm(`Importar "${arquivo.name}"?\n\nTodos os dados atuais ${onde} serão substituídos pelos do arquivo.`)) return
     try {
+      setImportando(true)
       await importarDados(arquivo)
       window.location.reload()
     } catch (e) {
-      alert((e as Error).message)
+      alert('Erro ao importar: ' + (e as Error).message)
+    } finally {
+      setImportando(false)
     }
   }
+  const [importando, setImportando] = useState(false)
 
   useEffect(() => localStorage.setItem(CHAVE_PAGINA, paginaSalva), [paginaSalva])
-  useEffect(() => localStorage.setItem(CHAVE_PERFIL, admin ? 'admin' : 'usuario'), [admin])
 
-  function alternarAdmin() {
+  // Confere se a sessão de Administração salva ainda vale
+  useEffect(() => {
+    acesso
+      .verificar()
+      .then(setAdmin)
+      .catch(() => setAdmin(false))
+      .finally(() => setVerificandoAcesso(false))
+  }, [])
+
+  // Ao entrar ou sair da Administração, os dados visíveis mudam: recarrega
+  const { recarregar: recarregarDados } = dados
+  const { recarregar: recarregarEscala } = escala
+  useEffect(() => {
+    if (verificandoAcesso) return
+    recarregarDados()
+    recarregarEscala()
+  }, [admin, verificandoAcesso, recarregarDados, recarregarEscala])
+
+  // Erros não tratados (ex.: falha de conexão com o banco) aparecem para o usuário
+  useEffect(() => {
+    const aoFalhar = (e: PromiseRejectionEvent) => {
+      const msg = e.reason instanceof Error ? e.reason.message : String(e.reason)
+      alert('Não foi possível concluir a operação:\n' + msg)
+    }
+    window.addEventListener('unhandledrejection', aoFalhar)
+    return () => window.removeEventListener('unhandledrejection', aoFalhar)
+  }, [])
+
+  function entrouNaAdministracao() {
+    setModalSenha(null)
+    setAdmin(true)
+    setAbertos((s) => new Set([...s, 'escala']))
+  }
+
+  async function alternarAdmin() {
     if (admin) {
+      await acesso.sair()
       setAdmin(false)
       return
     }
-    setAdmin(true)
-    setAbertos((s) => new Set([...s, 'escala']))
+    if (acesso.exigeSenha) setModalSenha('entrar')
+    else if (await acesso.entrar('')) entrouNaAdministracao()
   }
 
   const alertasContas = dados.contas.filter((c) => {
@@ -122,6 +166,10 @@ export function App() {
 
   const grupoAtual = grupos.find((g) => g.itens.some((i) => i.id === pagina))?.id
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual, 'escala'] : ['escala']))
+  // O grupo da página aberta fica sempre expandido (ex.: ao entrar na Administração)
+  useEffect(() => {
+    if (grupoAtual) setAbertos((s) => (s.has(grupoAtual) ? s : new Set([...s, grupoAtual])))
+  }, [grupoAtual])
   const alternarGrupo = (id: string) =>
     setAbertos((s) => {
       const n = new Set(s)
@@ -131,7 +179,23 @@ export function App() {
     })
 
   function renderPagina() {
-    if (dados.carregando || escala.carregando) return <p className="sub">Carregando…</p>
+    if (verificandoAcesso || dados.carregando || escala.carregando) return <p className="sub">Carregando…</p>
+    const erro = dados.erro || escala.erro
+    if (erro)
+      return (
+        <div className="aviso atrasada">
+          ⚠ Não foi possível carregar os dados: {erro}{' '}
+          <button
+            className="btn link"
+            onClick={() => {
+              dados.recarregar()
+              escala.recarregar()
+            }}
+          >
+            Tentar de novo
+          </button>
+        </div>
+      )
     switch (pagina) {
       case 'contas':
         return <ContasPage dados={dados} />
@@ -216,14 +280,14 @@ export function App() {
           })}
         </nav>
         <div className="menu-rodape">
-          {admin && <p>Dados salvos neste navegador</p>}
+          {admin && <p>{usandoSupabase ? 'Dados no banco (Supabase)' : 'Dados salvos neste navegador'}</p>}
           {admin && (
           <div className="backup">
             <button onClick={exportarDados} title="Baixar um arquivo com todos os dados">
               ⬇ Exportar
             </button>
-            <button onClick={() => inputBackup.current?.click()} title="Carregar dados de um arquivo exportado">
-              ⬆ Importar
+            <button onClick={() => inputBackup.current?.click()} title="Carregar dados de um arquivo exportado" disabled={importando}>
+              {importando ? 'Importando…' : '⬆ Importar'}
             </button>
             <input
               ref={inputBackup}
@@ -233,6 +297,11 @@ export function App() {
               onChange={(e) => aoImportar(e.target.files?.[0])}
             />
           </div>
+          )}
+          {admin && usandoSupabase && (
+            <div className="backup">
+              <button onClick={() => setModalSenha('alterar')}>🔑 Alterar senha</button>
+            </div>
           )}
           {admin && (
             <button className={`btn-notas ${pagina === 'anotacoes' ? 'ativo' : ''}`} onClick={() => setPagina('anotacoes')}>
@@ -252,6 +321,13 @@ export function App() {
         </div>
       </aside>
       <main className="conteudo">{renderPagina()}</main>
+
+      <Modal titulo="Entrar na Administração" aberto={modalSenha === 'entrar'} onFechar={() => setModalSenha(null)}>
+        <EntrarForm onEntrou={entrouNaAdministracao} />
+      </Modal>
+      <Modal titulo="Alterar senha da Administração" aberto={modalSenha === 'alterar'} onFechar={() => setModalSenha(null)}>
+        <AlterarSenhaForm onAlterada={() => setModalSenha(null)} />
+      </Modal>
     </div>
   )
 }

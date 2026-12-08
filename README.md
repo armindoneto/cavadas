@@ -46,27 +46,46 @@ npm install
 npm run dev
 ```
 
-## Armazenamento
+## Banco de dados (Supabase)
 
-Por enquanto os dados ficam no `localStorage` do navegador.
+O sistema usa um schema próprio do Postgres, chamado `cavadas`. Assim ele pode dividir um
+projeto Supabase com outro sistema sem misturar tabelas.
 
-O acesso a dados passa pela interface `DataRepository` (`src/data/repository.ts`).
-Para conectar ao Supabase:
+1. No **SQL Editor** do projeto Supabase, rode, em ordem de data, o conteúdo de cada arquivo de
+   `supabase/migrations/`. Nada fora do schema `cavadas` é alterado.
+2. Em **Project Settings → Data API → Exposed schemas**, adicione `cavadas` e salve. Sem isso o
+   site não enxerga as tabelas.
+3. Na **Vercel** (Settings → Environment Variables) e no `.env.local` para rodar na sua máquina,
+   configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (veja `.env.example`; os dois
+   ficam em Project Settings → API Keys / Data API). Depois faça um novo deploy.
+4. Entre na **Administração** com a senha inicial `cavadas` e troque-a em **🔑 Alterar senha**.
+5. Para trazer os dados que estavam no navegador: no endereço antigo (modo local), clique em
+   **⬇ Exportar**; no sistema já ligado ao Supabase, entre na Administração e use **⬆ Importar**.
 
-1. Rodar `supabase/schema.sql` no projeto Supabase.
-2. Criar implementações de `FinanceiroRepository` e `EscalaRepository` usando o Supabase.
-3. Trocar as implementações combinadas em `src/data/index.ts`.
+Quando uma atualização trouxer um arquivo novo em `supabase/migrations/`, rode-o no SQL Editor
+**antes** de publicar a nova versão. Cada arquivo roda uma única vez.
 
-As telas não precisam ser alteradas.
+### Acesso
+
+- Sem senha: apenas **Escala do dia** e **Escala mensal**, só para consulta.
+- **Administração**: uma senha única, guardada com hash no banco. Ao entrar, o banco devolve um
+  código de sessão (válido por 30 dias) que o site envia em cada pedido; as regras do banco (RLS)
+  só liberam contas, credores, cadastros e Help Desk com esse código. Trocar a senha encerra as
+  sessões abertas em outros aparelhos.
+
+### Modo local
+
+Sem as variáveis do Supabase, os dados ficam no `localStorage` do navegador e a Administração
+abre sem senha. Útil para testes.
 
 ## Estrutura
 
 ```
 src/
-  data/        camada de dados (interface, localStorage, hook useDados)
+  data/        camada de dados: interface, modo local (localStorage), supabase/, acesso e backup
   pages/       ContasPage, FornecedoresPage (Credores), RelatorioContas
   pages/escala EscalaDia, CoberturaSemana, Funcionarios, Indisponibilidades
   components/  Modal, CategoriaSelect
   utils/       formatação, situação das contas e cálculos de escala/cobertura
-supabase/      esquema SQL para a futura migração
+supabase/      migrations do schema `cavadas`
 ```

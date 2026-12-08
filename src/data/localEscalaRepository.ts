@@ -28,6 +28,26 @@ function atualizar<T extends { id: string }>(key: string, id: string, dados: Par
   return lista[idx]
 }
 
+/** Converte uma configuração salva (inclusive de versões antigas) para o formato atual. */
+export function normalizarConfig(
+  salvo: Partial<ConfigEscala> & { minimoPorHora?: number; abertura?: number; fechamento?: number },
+): ConfigEscala {
+  // Compatibilidade com versões anteriores (horário único e mínimo único)
+  const semana =
+    salvo.semana ??
+    semanaIgual({
+      aberto: true,
+      abertura: salvo.abertura ?? 6,
+      fechamento: salvo.fechamento ?? 21,
+    })
+  return {
+    semana,
+    especiais: salvo.especiais ?? [],
+    minimoPadrao: salvo.minimoPadrao ?? salvo.minimoPorHora ?? CONFIG_PADRAO.minimoPadrao,
+    minimos: salvo.minimos ?? {},
+  }
+}
+
 export const localEscalaRepository: EscalaRepository = {
   async listarFuncionarios() {
     return ler<Funcionario>(KEYS.funcionarios).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
@@ -88,26 +108,7 @@ export const localEscalaRepository: EscalaRepository = {
 
   async obterConfigEscala() {
     const raw = localStorage.getItem(KEYS.config)
-    if (!raw) return CONFIG_PADRAO
-    const salvo = JSON.parse(raw) as Partial<ConfigEscala> & {
-      minimoPorHora?: number
-      abertura?: number
-      fechamento?: number
-    }
-    // Compatibilidade com versões anteriores (horário único e mínimo único)
-    const semana =
-      salvo.semana ??
-      semanaIgual({
-        aberto: true,
-        abertura: salvo.abertura ?? 6,
-        fechamento: salvo.fechamento ?? 21,
-      })
-    return {
-      semana,
-      especiais: salvo.especiais ?? [],
-      minimoPadrao: salvo.minimoPadrao ?? salvo.minimoPorHora ?? CONFIG_PADRAO.minimoPadrao,
-      minimos: salvo.minimos ?? {},
-    }
+    return raw ? normalizarConfig(JSON.parse(raw)) : CONFIG_PADRAO
   },
 
   async salvarConfigEscala(config) {
