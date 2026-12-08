@@ -2,6 +2,8 @@ import type {
   Categoria,
   ConfigEscala,
   Funcionario,
+  HorarioDia,
+  HorarioEspecial,
   Nota,
   Indisponibilidade,
   NovaIndisponibilidade,
@@ -47,15 +49,32 @@ export interface EscalaRepository {
   removerIndisponibilidade(id: string): Promise<void>
 
   listarTurnos(): Promise<Turno[]>
-  /** Substitui os turnos do funcionário no dia pelos intervalos informados. */
+  /**
+   * Substitui todos os turnos do funcionário no dia pelos intervalos informados.
+   * Use só quando a intenção é trocar o dia inteiro (copiar dia, limpar dia).
+   */
   definirTurnosDoDia(
     funcionarioId: string,
     data: string,
     intervalos: { horaInicio: string; horaFim: string }[],
   ): Promise<void>
+  /**
+   * Aplica só a mudança (horas a adicionar/remover) sobre o que está salvo AGORA,
+   * para não desfazer alterações feitas em outra aba ou aparelho.
+   */
+  alterarHorasDoDia(funcionarioId: string, data: string, mudanca: { adicionar?: number[]; remover?: number[] }): Promise<void>
 
   obterConfigEscala(): Promise<ConfigEscala>
-  salvarConfigEscala(config: ConfigEscala): Promise<ConfigEscala>
+  // A configuração é gravada por partes, só o que mudou (evita sobrescrever outra aba).
+  /** Atualiza o horário apenas dos dias da semana informados (0 = domingo … 6 = sábado). */
+  atualizarHorarioSemana(dias: Record<number, HorarioDia>): Promise<void>
+  /** Atualiza o mínimo apenas das horas informadas. */
+  atualizarMinimos(horas: Record<number, number>): Promise<void>
+  /** Cria ou altera uma data especial (substitui outra que esteja na mesma data). */
+  salvarHorarioEspecial(especial: HorarioEspecial): Promise<void>
+  /** Adiciona várias datas especiais, ignorando datas que já tenham horário especial. */
+  adicionarHorariosEspeciais(especiais: HorarioEspecial[]): Promise<void>
+  removerHorarioEspecial(id: string): Promise<void>
 }
 
 export interface NotasRepository {

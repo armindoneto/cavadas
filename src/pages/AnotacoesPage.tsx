@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Nota } from '../types'
 import { repo } from '../data'
+import { useAoVoltar } from '../data/useAoVoltar'
 
 const fmtData = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -20,6 +21,7 @@ export function AnotacoesPage() {
   useEffect(() => {
     carregar()
   }, [carregar])
+  useAoVoltar(carregar)
 
   const atual = notas.find((n) => n.id === selecionada)
   const alterada = selecionada === 'nova' ? !!(titulo.trim() || texto.trim()) : !!atual && (atual.titulo !== titulo.trim() || atual.texto !== texto)

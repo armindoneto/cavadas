@@ -4,6 +4,7 @@ import { usandoSupabase } from './data/supabase/cliente'
 import { Modal } from './components/Modal'
 import { AlterarSenhaForm, EntrarForm } from './components/SenhaForms'
 import { IndicadorSync } from './components/IndicadorSync'
+import { useAoVoltar } from './data/useAoVoltar'
 import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
 import { ContasPage } from './pages/ContasPage'
@@ -78,6 +79,12 @@ export function App() {
     recarregarDados()
     recarregarEscala()
   }, [admin, verificandoAcesso, recarregarDados, recarregarEscala])
+
+  // Ao voltar para a aba, busca de novo os dados (podem ter mudado em outra aba ou aparelho)
+  useAoVoltar(() => {
+    recarregarDados()
+    recarregarEscala()
+  })
 
   // Erros não tratados (ex.: falha de conexão com o banco) aparecem para o usuário
   useEffect(() => {

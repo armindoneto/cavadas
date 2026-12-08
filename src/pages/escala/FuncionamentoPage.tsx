@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { DadosEscala } from '../../data/useEscala'
 import type { ConfigEscala, HorarioDia, HorarioEspecial } from '../../types'
 import { repo } from '../../data'
@@ -14,9 +14,13 @@ const HORAS_ABERTURA = Array.from({ length: 24 }, (_, h) => h)
 const HORAS_FECHAMENTO = Array.from({ length: 24 }, (_, h) => h + 1)
 
 export function FuncionamentoPage({ escala }: { escala: DadosEscala }) {
-  const salvar = async (mudancas: Partial<ConfigEscala>) => {
-    await repo.salvarConfigEscala({ ...escala.config, ...mudancas })
-    await escala.recarregar()
+  // Cada parte grava só o que mudou e depois recarrega o que está no banco
+  const executar = async (acao: () => Promise<void>) => {
+    try {
+      await acao()
+    } finally {
+      await escala.recarregar()
+    }
   }
 
   return (
@@ -27,21 +31,33 @@ export function FuncionamentoPage({ escala }: { escala: DadosEscala }) {
           <p className="sub">Define as horas que aparecem na escala e onde é cobrado o mínimo de funcionários.</p>
         </div>
       </header>
-      <HorarioSemanal config={escala.config} salvar={salvar} />
-      <DatasEspeciais config={escala.config} salvar={salvar} />
-      <MinimoPorHora config={escala.config} salvar={salvar} />
+      <HorarioSemanal config={escala.config} executar={executar} />
+      <DatasEspeciais config={escala.config} executar={executar} />
+      <MinimoPorHora config={escala.config} executar={executar} />
     </section>
   )
 }
 
-type Salvar = (m: Partial<ConfigEscala>) => Promise<void>
+type Executar = (acao: () => Promise<void>) => Promise<void>
 
 /* ---------- Horário por dia da semana ---------- */
 
-function HorarioSemanal({ config, salvar }: { config: ConfigEscala; salvar: Salvar }) {
+function HorarioSemanal({ config, executar }: { config: ConfigEscala; executar: Executar }) {
+  // base = como os dias estavam quando a edição começou
+  const [base, setBase] = useState(config.semana)
   const [semana, setSemana] = useState(config.semana)
   const [salvo, setSalvo] = useState(false)
-  const alterado = JSON.stringify(semana) !== JSON.stringify(config.semana)
+  const diasAlterados = DIAS_SEMANA.filter((d) => JSON.stringify(semana[d]) !== JSON.stringify(base[d]))
+  const alterado = diasAlterados.length > 0
+
+  // Sem edição em andamento, acompanha o que vem do banco (ex.: alterado em outra aba)
+  useEffect(() => {
+    if (!alterado) {
+      setBase(config.semana)
+      setSemana(config.semana)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.semana])
 
   const set = (d: number, m: Partial<HorarioDia>) => {
     setSalvo(false)
@@ -51,7 +67,9 @@ function HorarioSemanal({ config, salvar }: { config: ConfigEscala; salvar: Salv
   async function enviar() {
     const invalido = DIAS_SEMANA.find((d) => semana[d].aberto && semana[d].fechamento <= semana[d].abertura)
     if (invalido !== undefined) return alert(`${NOMES[invalido]}: o fechamento deve ser depois da abertura.`)
-    await salvar({ semana })
+    // Envia só os dias alterados aqui
+    await executar(() => repo.atualizarHorarioSemana(Object.fromEntries(diasAlterados.map((d) => [d, semana[d]]))))
+    setBase(semana)
     setSalvo(true)
   }
 
@@ -115,7 +133,7 @@ function HorarioSemanal({ config, salvar }: { config: ConfigEscala; salvar: Salv
 
 /* ---------- Datas especiais / feriados ---------- */
 
-function DatasEspeciais({ config, salvar }: { config: ConfigEscala; salvar: Salvar }) {
+function DatasEspeciais({ config, executar }: { config: ConfigEscala; executar: Executar }) {
   const anoAtual = new Date().getFullYear()
   const [ano, setAno] = useState(anoAtual)
   const [editando, setEditando] = useState<HorarioEspecial | null>(null)
@@ -131,13 +149,11 @@ function DatasEspeciais({ config, salvar }: { config: ConfigEscala; salvar: Salv
 
   async function remover(e: HorarioEspecial) {
     if (!confirm(`Remover "${e.descricao}" (${formatarData(e.data)})? O dia volta ao horário normal.`)) return
-    await salvar({ especiais: config.especiais.filter((x) => x.id !== e.id) })
+    await executar(() => repo.removerHorarioEspecial(e.id))
   }
 
   async function salvarEspecial(e: HorarioEspecial) {
-    // Uma data só pode ter um horário especial
-    const outros = config.especiais.filter((x) => x.id !== e.id && x.data !== e.data)
-    await salvar({ especiais: [...outros, e] })
+    await executar(() => repo.salvarHorarioEspecial(e))
     setModal(null)
   }
 
@@ -223,7 +239,7 @@ function DatasEspeciais({ config, salvar }: { config: ConfigEscala; salvar: Salv
           ano={ano}
           config={config}
           onSalvar={async (novos) => {
-            await salvar({ especiais: [...config.especiais, ...novos] })
+            await executar(() => repo.adicionarHorariosEspeciais(novos))
             setModal(null)
           }}
         />
@@ -397,11 +413,26 @@ function ImportarFeriados({
 
 /* ---------- Mínimo de funcionários por hora ---------- */
 
-function MinimoPorHora({ config, salvar }: { config: ConfigEscala; salvar: Salvar }) {
+const minimosDe = (config: ConfigEscala): Record<number, number> =>
+  Object.fromEntries(Array.from({ length: 24 }, (_, h) => [h, minimoNaHora(config, h)]))
+
+function MinimoPorHora({ config, executar }: { config: ConfigEscala; executar: Executar }) {
   const horas = faixaGeral(config)
-  const [minimos, setMinimos] = useState<Record<number, number>>(() =>
-    Object.fromEntries(Array.from({ length: 24 }, (_, h) => [h, minimoNaHora(config, h)])),
-  )
+  // base = como estavam quando a edição começou
+  const [base, setBase] = useState(() => minimosDe(config))
+  const [minimos, setMinimos] = useState(() => minimosDe(config))
+  const horasAlteradas = Object.keys(minimos)
+    .map(Number)
+    .filter((h) => minimos[h] !== base[h])
+
+  // Sem edição em andamento, acompanha o que vem do banco
+  useEffect(() => {
+    if (!horasAlteradas.length) {
+      setBase(minimosDe(config))
+      setMinimos(minimosDe(config))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.minimos, config.minimoPadrao])
   const [faixa, setFaixa] = useState({ de: horas[0] ?? 6, ate: (horas[horas.length - 1] ?? 20) + 1, valor: config.minimoPadrao })
   const [salvo, setSalvo] = useState(false)
 
@@ -420,8 +451,9 @@ function MinimoPorHora({ config, salvar }: { config: ConfigEscala; salvar: Salva
   }
 
   async function enviar() {
-    const proprios = Object.fromEntries(Object.entries(minimos).filter(([, v]) => v !== config.minimoPadrao)) as Record<number, number>
-    await salvar({ minimos: proprios })
+    // Envia só as horas alteradas aqui
+    await executar(() => repo.atualizarMinimos(Object.fromEntries(horasAlteradas.map((h) => [h, minimos[h]]))))
+    setBase(minimos)
     setSalvo(true)
   }
 
@@ -430,8 +462,8 @@ function MinimoPorHora({ config, salvar }: { config: ConfigEscala; salvar: Salva
       <div className="painel-topo">
         <h2>Mínimo de funcionários por hora</h2>
         <div className="botoes">
-          {salvo && <span className="ok-salvo">✓ Salvo</span>}
-          <button className="btn primario" onClick={enviar}>
+          {salvo && !horasAlteradas.length && <span className="ok-salvo">✓ Salvo</span>}
+          <button className="btn primario" onClick={enviar} disabled={!horasAlteradas.length}>
             Salvar mínimos
           </button>
         </div>

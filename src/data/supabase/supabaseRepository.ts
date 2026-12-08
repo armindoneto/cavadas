@@ -13,6 +13,7 @@ import type {
 import type { DataRepository } from '../repository'
 import { CONFIG_PADRAO } from '../localEscalaRepository'
 import { db, ok } from './cliente'
+import { horasEscaladas, horasParaIntervalos } from '../../utils/escala'
 
 // No banco, "fornecedor" do código se chama "credor" (tabela credores, coluna credor_id).
 
@@ -149,18 +150,11 @@ async function lerConfig(): Promise<ConfigEscala> {
   }
 }
 
-async function gravarConfig(config: ConfigEscala) {
-  ok(
-    await db()
-      .from('config_escala')
-      .upsert({ id: 1, semana: config.semana, minimo_padrao: config.minimoPadrao, minimos: config.minimos }),
-  )
-  // Datas especiais: remove as que saíram e grava as atuais
-  const atuais = ok(await db().from('horarios_especiais').select('id')) as { id: string }[]
-  const manter = new Set(config.especiais.map((e) => e.id))
-  const remover = atuais.map((a) => a.id).filter((id) => !manter.has(id))
-  if (remover.length) ok(await db().from('horarios_especiais').delete().in('id', remover))
-  if (config.especiais.length) ok(await db().from('horarios_especiais').upsert(config.especiais.map(linhas.especial)))
+/** Relê a linha de configuração do banco e grava só a coluna alterada, mesclando as mudanças. */
+async function mesclarConfig(coluna: 'semana' | 'minimos', mudancas: Record<number, unknown>) {
+  const atual = ok(await db().from('config_escala').select(coluna).eq('id', 1).maybeSingle()) as Record<string, any> | null
+  const base = atual?.[coluna] ?? (coluna === 'semana' ? CONFIG_PADRAO.semana : {})
+  ok(await db().from('config_escala').update({ [coluna]: { ...base, ...mudancas } }).eq('id', 1))
 }
 
 export const supabaseRepository: DataRepository = {
@@ -244,12 +238,38 @@ export const supabaseRepository: DataRepository = {
       ok(await db().from('turnos').insert(intervalos.map((iv) => linhas.turno({ funcionarioId, data, ...iv }))))
     }
   },
+  async alterarHorasDoDia(funcionarioId, data, { adicionar = [], remover = [] }) {
+    // Lê do banco como o dia está agora e aplica só a mudança
+    const salvos = (ok(await db().from('turnos').select('*').eq('funcionario_id', funcionarioId).eq('data', data)) as any[]).map(paraTurno)
+    const horas = horasEscaladas(salvos, funcionarioId, data)
+    adicionar.forEach((h) => horas.add(h))
+    remover.forEach((h) => horas.delete(h))
+    await this.definirTurnosDoDia(funcionarioId, data, horasParaIntervalos(horas))
+  },
 
   /* ---------- Configuração da escala ---------- */
   obterConfigEscala: lerConfig,
-  async salvarConfigEscala(config) {
-    await gravarConfig(config)
-    return config
+  async atualizarHorarioSemana(dias) {
+    await mesclarConfig('semana', dias)
+  },
+  async atualizarMinimos(horas) {
+    await mesclarConfig('minimos', horas)
+  },
+  async salvarHorarioEspecial(especial) {
+    // Uma data só pode ter um horário especial: tira outro que esteja na mesma data
+    ok(await db().from('horarios_especiais').delete().eq('data', especial.data).neq('id', especial.id))
+    ok(await db().from('horarios_especiais').upsert(linhas.especial(especial)))
+  },
+  async adicionarHorariosEspeciais(especiais) {
+    if (!especiais.length) return
+    ok(
+      await db()
+        .from('horarios_especiais')
+        .upsert(especiais.map(linhas.especial), { onConflict: 'data', ignoreDuplicates: true }),
+    )
+  },
+  async removerHorarioEspecial(id) {
+    ok(await db().from('horarios_especiais').delete().eq('id', id))
   },
 
   /* ---------- Help Desk ---------- */

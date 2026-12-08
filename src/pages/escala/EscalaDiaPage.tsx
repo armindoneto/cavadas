@@ -61,10 +61,14 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
     [data, funcionarios, turnos, indisponibilidades, config],
   )
 
-  const salvarHoras = useCallback(
-    async (funcionarioId: string, novas: Set<number>) => {
-      await repo.definirTurnosDoDia(funcionarioId, data, horasParaIntervalos(novas))
-      await recarregar()
+  // Envia só as horas adicionadas/removidas; o banco aplica sobre o que está salvo agora
+  const alterarHoras = useCallback(
+    async (funcionarioId: string, mudanca: { adicionar?: number[]; remover?: number[] }) => {
+      try {
+        await repo.alterarHorasDoDia(funcionarioId, data, mudanca)
+      } finally {
+        await recarregar()
+      }
     },
     [data, recarregar],
   )
@@ -77,24 +81,26 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
       setArraste(null)
       if (!linha) return
       const [a, b] = [Math.min(arraste.inicio, arraste.atual), Math.max(arraste.inicio, arraste.atual)]
-      const novas = new Set(linha.escaladas)
-      for (let h = a; h <= b; h++) {
-        if (arraste.modo === 'adicionar' && !linha.indispHoras.has(h)) novas.add(h)
-        if (arraste.modo === 'remover') novas.delete(h)
-      }
-      salvarHoras(arraste.funcionarioId, novas)
+      const faixa: number[] = []
+      for (let h = a; h <= b; h++) if (arraste.modo === 'remover' || !linha.indispHoras.has(h)) faixa.push(h)
+      if (!faixa.length) return
+      alterarHoras(arraste.funcionarioId, arraste.modo === 'adicionar' ? { adicionar: faixa } : { remover: faixa })
     }
     window.addEventListener('mouseup', soltar)
     return () => window.removeEventListener('mouseup', soltar)
-  }, [arraste, linhas, salvarHoras])
+  }, [arraste, linhas, alterarHoras])
 
   const noArraste = (fid: string, h: number) =>
     arraste?.funcionarioId === fid && h >= Math.min(arraste.inicio, arraste.atual) && h <= Math.max(arraste.inicio, arraste.atual)
 
   async function limparDia() {
     if (!confirm(`Apagar toda a escala de ${formatarData(data)}?`)) return
-    for (const l of linhas) if (l.escaladas.size) await repo.definirTurnosDoDia(l.f.id, data, [])
-    await recarregar()
+    try {
+      // Todos os funcionários, inclusive quem foi escalado em outra aba ou aparelho
+      for (const f of funcionarios) await repo.definirTurnosDoDia(f.id, data, [])
+    } finally {
+      await recarregar()
+    }
   }
 
   return (
@@ -312,15 +318,18 @@ function TurnoForm({ escala, data, onSalvo }: { escala: DadosEscala; data: strin
     if (!funcionarioId) return setErro('Selecione o funcionário.')
     if (fim <= inicio) return setErro('O fim do turno deve ser depois do início.')
     const indisps = indisponibilidadesNoDia(escala.indisponibilidades, funcionarioId, data)
-    const atuais = horasEscaladas(escala.turnos, funcionarioId, data)
+    const adicionar: number[] = []
     const bloqueadas: number[] = []
     for (let h = inicio; h < fim; h++) {
       if (indisps.some((i) => cobreHora(i, h))) bloqueadas.push(h)
-      else atuais.add(h)
+      else adicionar.push(h)
     }
-    if (bloqueadas.length === fim - inicio) return setErro('O funcionário está indisponível em todo esse horário.')
-    await repo.definirTurnosDoDia(funcionarioId, data, horasParaIntervalos(atuais))
-    await escala.recarregar()
+    if (!adicionar.length) return setErro('O funcionário está indisponível em todo esse horário.')
+    try {
+      await repo.alterarHorasDoDia(funcionarioId, data, { adicionar })
+    } finally {
+      await escala.recarregar()
+    }
     if (bloqueadas.length) alert(`Horas não escaladas por indisponibilidade: ${bloqueadas.map(horaCurta).join(', ')}`)
     onSalvo()
   }
@@ -387,9 +396,11 @@ function CopiarForm({ escala, data, onSalvo }: { escala: DadosEscala; data: stri
   async function copiar(e: FormEvent) {
     e.preventDefault()
     const pulados: string[] = []
+    // Lê do banco como o dia de origem está agora
+    const turnosAtuais = (await repo.listarTurnos()).filter((t) => t.data === origem)
     for (const f of escala.funcionarios.filter((f) => f.ativo)) {
       const indisps = indisponibilidadesNoDia(escala.indisponibilidades, f.id, data)
-      const horas = [...horasEscaladas(escala.turnos, f.id, origem)]
+      const horas = [...horasEscaladas(turnosAtuais, f.id, origem)]
       const abertas = new Set(horasDoDia(escala.config, data))
       const permitidas = horas.filter((h) => abertas.has(h) && !indisps.some((i) => cobreHora(i, h)))
       if (permitidas.length < horas.length) pulados.push(f.nome)

@@ -1,4 +1,5 @@
 import type { ConfigEscala, Funcionario, HorarioDia, Indisponibilidade, Turno } from '../types'
+import { horasEscaladas, horasParaIntervalos } from '../utils/escala'
 import type { EscalaRepository } from './repository'
 import { agora, gravar, ler, novoId } from './localRepository'
 
@@ -26,6 +27,15 @@ function atualizar<T extends { id: string }>(key: string, id: string, dados: Par
   lista[idx] = { ...lista[idx], ...dados }
   gravar(key, lista)
   return lista[idx]
+}
+
+function lerConfigLocal(): ConfigEscala {
+  const raw = localStorage.getItem(KEYS.config)
+  return raw ? normalizarConfig(JSON.parse(raw)) : CONFIG_PADRAO
+}
+
+function gravarConfigLocal(config: ConfigEscala) {
+  localStorage.setItem(KEYS.config, JSON.stringify(config))
 }
 
 /** Converte uma configuração salva (inclusive de versões antigas) para o formato atual. */
@@ -106,13 +116,42 @@ export const localEscalaRepository: EscalaRepository = {
     gravar(KEYS.turnos, [...outros, ...novos])
   },
 
-  async obterConfigEscala() {
-    const raw = localStorage.getItem(KEYS.config)
-    return raw ? normalizarConfig(JSON.parse(raw)) : CONFIG_PADRAO
+  async alterarHorasDoDia(funcionarioId, data, { adicionar = [], remover = [] }) {
+    const horas = horasEscaladas(ler<Turno>(KEYS.turnos), funcionarioId, data) // estado salvo agora
+    adicionar.forEach((h) => horas.add(h))
+    remover.forEach((h) => horas.delete(h))
+    await this.definirTurnosDoDia(funcionarioId, data, horasParaIntervalos(horas))
   },
 
-  async salvarConfigEscala(config) {
-    localStorage.setItem(KEYS.config, JSON.stringify(config))
-    return config
+  async obterConfigEscala() {
+    return lerConfigLocal()
+  },
+
+  // Cada operação relê a configuração salva e altera só a sua parte
+  async atualizarHorarioSemana(dias) {
+    const c = lerConfigLocal()
+    gravarConfigLocal({ ...c, semana: { ...c.semana, ...dias } })
+  },
+
+  async atualizarMinimos(horas) {
+    const c = lerConfigLocal()
+    gravarConfigLocal({ ...c, minimos: { ...c.minimos, ...horas } })
+  },
+
+  async salvarHorarioEspecial(especial) {
+    const c = lerConfigLocal()
+    const outros = c.especiais.filter((e) => e.id !== especial.id && e.data !== especial.data)
+    gravarConfigLocal({ ...c, especiais: [...outros, especial] })
+  },
+
+  async adicionarHorariosEspeciais(novos) {
+    const c = lerConfigLocal()
+    const datas = new Set(c.especiais.map((e) => e.data))
+    gravarConfigLocal({ ...c, especiais: [...c.especiais, ...novos.filter((n) => !datas.has(n.data))] })
+  },
+
+  async removerHorarioEspecial(id) {
+    const c = lerConfigLocal()
+    gravarConfigLocal({ ...c, especiais: c.especiais.filter((e) => e.id !== id) })
   },
 }
