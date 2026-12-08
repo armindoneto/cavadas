@@ -150,8 +150,10 @@ input:focus, select:focus { outline: 2px solid #e2b89d; border-color: var(--marc
 .cartao strong { font-size: 1.25rem; }
 .cartao-rotulo { font-size: 0.8rem; color: var(--texto-suave); }
 .cartao.paga { border-left-color: var(--paga); }
-.cartao.proxima { border-left-color: var(--proxima); }
-.cartao.atrasada { border-left-color: var(--atrasada); }
+.cartao.proxima { border-left-color: var(--proxima); background: #fff1c2; border-color: #f0c95c; }
+.cartao.atrasada { border-left-color: var(--atrasada); background: #fbdcd8; border-color: #eba39b; }
+.cartao.proxima strong { color: #7a5200; }
+.cartao.atrasada strong { color: var(--atrasada); }
 
 /* Aviso */
 .aviso { padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem; }
@@ -174,12 +176,25 @@ input:focus, select:focus { outline: 2px solid #e2b89d; border-color: var(--marc
 .tabela .acoes { text-align: right; white-space: nowrap; }
 .tabela .acoes .btn { margin-left: 6px; }
 
-.tabela tr.linha-atrasada td:first-child { box-shadow: inset 4px 0 0 var(--atrasada); }
-.tabela tr.linha-proxima td:first-child { box-shadow: inset 4px 0 0 var(--proxima); }
-.tabela tr.linha-paga td:first-child { box-shadow: inset 4px 0 0 var(--paga); }
-.tabela tr.linha-atrasada { background: #fff8f7; }
-.tabela tr.linha-proxima { background: #fffcf2; }
+.tabela tr.linha-atrasada td:first-child { box-shadow: inset 6px 0 0 var(--atrasada); }
+.tabela tr.linha-proxima td:first-child { box-shadow: inset 6px 0 0 var(--proxima); }
+.tabela tr.linha-paga td:first-child { box-shadow: inset 6px 0 0 var(--paga); }
+
+/* Atrasada: linha inteira em vermelho forte */
+.tabela tr.linha-atrasada td { background: #f8c9c4; color: #7a1a10; border-bottom-color: #eba39b; font-weight: 600; }
+.tabela tr.linha-atrasada .sub { color: #9a3a2e; }
+.tabela tr.linha-atrasada:hover td { background: #f4b8b2; }
+
+/* Perto do vencimento: linha inteira em amarelo forte */
+.tabela tr.linha-proxima td { background: #ffe08a; color: #5c3b00; border-bottom-color: #f0c95c; font-weight: 600; }
+.tabela tr.linha-proxima .sub { color: #7a5200; }
+.tabela tr.linha-proxima:hover td { background: #ffd76a; }
+
+/* Paga: verde suave e texto apagado */
+.tabela tr.linha-paga td { background: #eef8f1; }
 .tabela tr.linha-paga td:not(.acoes) { color: var(--texto-suave); }
+
+.tabela tr.linha-atrasada .btn, .tabela tr.linha-proxima .btn { font-weight: 400; }
 
 .badge {
   display: inline-block;
@@ -190,8 +205,8 @@ input:focus, select:focus { outline: 2px solid #e2b89d; border-color: var(--marc
   white-space: nowrap;
 }
 .badge.paga { background: var(--paga-bg); color: var(--paga); }
-.badge.proxima { background: var(--proxima-bg); color: var(--proxima); }
-.badge.atrasada { background: var(--atrasada-bg); color: var(--atrasada); }
+.badge.proxima { background: #b87400; color: #fff; }
+.badge.atrasada { background: var(--atrasada); color: #fff; }
 .badge.aberta { background: var(--aberta-bg); color: var(--aberta); }
 
 .tag { background: #f3ece3; color: var(--marca-escura); padding: 2px 8px; border-radius: 6px; font-size: 0.82rem; }
