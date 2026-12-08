@@ -27,7 +27,7 @@ type Pagina =
   | 'anotacoes'
 
 /** Páginas que o usuário comum (sem Administração) pode acessar */
-const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal', 'anotacoes']
+const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal']
 
 interface ItemMenu {
   id: Pagina
@@ -234,9 +234,11 @@ export function App() {
             />
           </div>
           )}
-          <button className={`btn-notas ${pagina === 'anotacoes' ? 'ativo' : ''}`} onClick={() => setPagina('anotacoes')}>
-            📝 Anotações
-          </button>
+          {admin && (
+            <button className={`btn-notas ${pagina === 'anotacoes' ? 'ativo' : ''}`} onClick={() => setPagina('anotacoes')}>
+              📝 Help Desk
+            </button>
+          )}
           <button className={`btn-admin ${admin ? 'ativo' : ''}`} onClick={alternarAdmin}>
             {admin ? (
               <>

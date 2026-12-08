@@ -34,10 +34,10 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
   especiais com horário próprio (com importação dos feriados nacionais do ano) e mínimo de
   funcionários para cada hora.
 
-### Anotações
+### Help Desk
 
-Botão **📝 Anotações** no rodapé do menu: notas simples com título opcional e texto, busca,
-edição e exclusão (Ctrl+S salva). Disponível para todos os usuários.
+Botão **📝 Help Desk** no rodapé do menu: notas simples com título opcional e texto, busca,
+edição e exclusão (Ctrl+S salva). Disponível apenas no perfil de Administração.
 
 ## Como rodar
 

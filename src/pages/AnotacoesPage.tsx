@@ -88,7 +88,7 @@ export function AnotacoesPage() {
     <section>
       <header className="pagina-topo">
         <div>
-          <h1>Anotações</h1>
+          <h1>Help Desk</h1>
           <p className="sub">{notas.length} nota(s)</p>
         </div>
         <button className="btn primario" onClick={() => abrir('nova')}>
