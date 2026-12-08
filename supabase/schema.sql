@@ -96,3 +96,13 @@ create table if not exists minimos_por_hora (
 
 create index if not exists indisp_periodo_idx on indisponibilidades (data_inicio, data_fim);
 create index if not exists turnos_data_idx on turnos (data);
+
+-- ---------- Anotações ----------
+
+create table if not exists notas (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null default '',
+  texto text not null default '',
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);

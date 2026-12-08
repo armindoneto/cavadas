@@ -34,6 +34,11 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
   especiais com horário próprio (com importação dos feriados nacionais do ano) e mínimo de
   funcionários para cada hora.
 
+### Anotações
+
+Botão **📝 Anotações** no rodapé do menu: notas simples com título opcional e texto, busca,
+edição e exclusão (Ctrl+S salva). Disponível para todos os usuários.
+
 ## Como rodar
 
 ```bash

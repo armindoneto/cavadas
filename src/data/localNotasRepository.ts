@@ -1,0 +1,25 @@
+import type { Nota } from '../types'
+import type { NotasRepository } from './repository'
+import { agora, gravar, ler, novoId } from './localRepository'
+
+const CHAVE = 'cavadas:notas'
+
+export const localNotasRepository: NotasRepository = {
+  async listarNotas() {
+    return ler<Nota>(CHAVE).sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
+  },
+
+  async salvarNota({ id, titulo, texto }) {
+    const lista = ler<Nota>(CHAVE)
+    const existente = id ? lista.find((n) => n.id === id) : undefined
+    const nota: Nota = existente
+      ? { ...existente, titulo: titulo.trim(), texto, atualizadoEm: agora() }
+      : { id: novoId(), titulo: titulo.trim(), texto, criadoEm: agora(), atualizadoEm: agora() }
+    gravar(CHAVE, existente ? lista.map((n) => (n.id === nota.id ? nota : n)) : [...lista, nota])
+    return nota
+  },
+
+  async removerNota(id) {
+    gravar(CHAVE, ler<Nota>(CHAVE).filter((n) => n.id !== id))
+  },
+}

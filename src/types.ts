@@ -97,3 +97,13 @@ export interface ConfigEscala {
 
 export type NovoFuncionario = Pick<Funcionario, 'nome' | 'cargo' | 'ativo'>
 export type NovaIndisponibilidade = Omit<Indisponibilidade, 'id' | 'criadoEm'>
+
+/* ---------- Anotações ---------- */
+
+export interface Nota {
+  id: string
+  titulo: string
+  texto: string
+  criadoEm: string
+  atualizadoEm: string
+}

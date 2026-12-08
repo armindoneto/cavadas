@@ -541,3 +541,39 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .cartao.destaque-pago { background: var(--paga-bg); border-color: #b9dfc8; }
 .cartao.destaque-pago strong { color: var(--paga); }
 .cartao.outros { border-left-color: #8a6d9e; }
+
+/* Anotações */
+.btn-notas {
+  display: block; width: 100%; margin-top: 10px; padding: 9px 10px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06);
+  color: inherit; font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.btn-notas:hover { background: rgba(255, 255, 255, 0.12); }
+.btn-notas.ativo { background: #f6ecde; color: var(--marca-escura); border-color: #f6ecde; }
+.notas { display: grid; grid-template-columns: 300px 1fr; gap: 16px; height: calc(100vh - 140px); min-height: 420px; }
+.notas-lista { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 4px; }
+.notas-lista input { margin-bottom: 4px; }
+.notas-vazio { padding: 12px 4px; }
+.nota-item {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; font: inherit; cursor: pointer;
+}
+.nota-item:hover { border-color: #cbbfae; }
+.nota-item.ativa { border-color: var(--marca); box-shadow: inset 3px 0 0 var(--marca); }
+.nota-item strong { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nota-previa { font-size: 0.8rem; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nota-item small { font-size: 0.7rem; color: var(--texto-suave); }
+.nota-editor { display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; }
+.nota-titulo { border: 0; border-bottom: 1px solid var(--borda); border-radius: 0; font-size: 1.15rem; font-weight: 700; padding: 14px 18px; }
+.nota-editor textarea {
+  flex: 1; border: 0; resize: none; padding: 14px 18px; font: inherit; font-size: 0.95rem; line-height: 1.55;
+  color: var(--texto); background: transparent; outline: none;
+}
+.nota-titulo:focus { outline: none; }
+.nota-editor footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--borda); background: #fbf9f6; }
+.nota-placeholder { align-items: center; justify-content: center; gap: 12px; color: var(--texto-suave); }
+@media (max-width: 760px) {
+  .notas { grid-template-columns: 1fr; height: auto; }
+  .notas-lista { max-height: 240px; }
+  .nota-editor { min-height: 360px; }
+}

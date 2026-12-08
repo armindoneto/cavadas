@@ -10,6 +10,7 @@ import { FuncionariosPage } from './pages/escala/FuncionariosPage'
 import { IndisponibilidadesPage } from './pages/escala/IndisponibilidadesPage'
 import { EscalaMensalPage } from './pages/escala/EscalaMensalPage'
 import { FuncionamentoPage } from './pages/escala/FuncionamentoPage'
+import { AnotacoesPage } from './pages/AnotacoesPage'
 import { statusDaConta } from './utils/status'
 import { coberturaDoDia } from './utils/escala'
 import { hojeISO } from './utils/format'
@@ -23,9 +24,10 @@ type Pagina =
   | 'funcionarios'
   | 'indisponibilidades'
   | 'funcionamento'
+  | 'anotacoes'
 
 /** Páginas que o usuário comum (sem Administração) pode acessar */
-const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal']
+const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal', 'anotacoes']
 
 interface ItemMenu {
   id: Pagina
@@ -173,6 +175,8 @@ export function App() {
         return <IndisponibilidadesPage escala={escala} />
       case 'funcionamento':
         return <FuncionamentoPage escala={escala} />
+      case 'anotacoes':
+        return <AnotacoesPage />
     }
   }
 
@@ -230,6 +234,9 @@ export function App() {
             />
           </div>
           )}
+          <button className={`btn-notas ${pagina === 'anotacoes' ? 'ativo' : ''}`} onClick={() => setPagina('anotacoes')}>
+            📝 Anotações
+          </button>
           <button className={`btn-admin ${admin ? 'ativo' : ''}`} onClick={alternarAdmin}>
             {admin ? (
               <>

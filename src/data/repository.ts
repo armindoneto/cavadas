@@ -2,6 +2,7 @@ import type {
   Categoria,
   ConfigEscala,
   Funcionario,
+  Nota,
   Indisponibilidade,
   NovaIndisponibilidade,
   NovoFuncionario,
@@ -57,4 +58,11 @@ export interface EscalaRepository {
   salvarConfigEscala(config: ConfigEscala): Promise<ConfigEscala>
 }
 
-export type DataRepository = FinanceiroRepository & EscalaRepository
+export interface NotasRepository {
+  listarNotas(): Promise<Nota[]>
+  /** Cria (sem id) ou atualiza (com id) uma nota */
+  salvarNota(dados: Pick<Nota, 'titulo' | 'texto'> & { id?: string }): Promise<Nota>
+  removerNota(id: string): Promise<void>
+}
+
+export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository
