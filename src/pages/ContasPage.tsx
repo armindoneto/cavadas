@@ -9,6 +9,7 @@ import {
   formatarData,
   formatarMoeda,
   hojeISO,
+  mascaraValor,
   mesAtual,
   nomeDoMes,
   parseValor,
@@ -226,7 +227,7 @@ const NOVO_FORNECEDOR = '__novo__'
 
 function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | null; onSalvo: (c: Conta) => void }) {
   const [vencimento, setVencimento] = useState(conta?.vencimento ?? hojeISO())
-  const [valor, setValor] = useState(conta ? conta.valor.toFixed(2).replace('.', ',') : '')
+  const [valor, setValor] = useState(conta ? mascaraValor(conta.valor.toFixed(2)) : '')
   const [fornecedorId, setFornecedorId] = useState(conta?.fornecedorId ?? '')
   const [descricao, setDescricao] = useState(conta?.descricao ?? '')
   const [erro, setErro] = useState('')
@@ -241,7 +242,7 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
     setErro('')
     const v = parseValor(valor)
     if (!vencimento) return setErro('Informe a data de vencimento.')
-    if (!Number.isFinite(v) || v <= 0) return setErro('Informe um valor válido (ex.: 1.250,90).')
+    if (!Number.isFinite(v) || v <= 0) return setErro('Informe um valor maior que zero.')
 
     let fid = fornecedorId
     if (novoForn) {
@@ -269,7 +270,7 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
             inputMode="decimal"
             placeholder="0,00"
             value={valor}
-            onChange={(e) => setValor(e.target.value)}
+            onChange={(e) => setValor(mascaraValor(e.target.value))}
             autoFocus
             required
           />

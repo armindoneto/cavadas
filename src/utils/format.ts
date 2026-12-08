@@ -47,3 +47,14 @@ export function parseValor(texto: string): number {
   if (!/^\d+(\.\d+)?$/.test(t)) return NaN
   return Math.round(Number(t) * 100) / 100
 }
+
+/**
+ * Máscara de valor monetário que preenche os centavos automaticamente:
+ * "10" → "0,10", "100" → "1,00", "123456" → "1.234,56".
+ */
+export function mascaraValor(texto: string): string {
+  const digitos = texto.replace(/\D/g, '').replace(/^0+/, '').slice(0, 13)
+  if (!digitos) return ''
+  const centavos = Number(digitos)
+  return (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
