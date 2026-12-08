@@ -63,6 +63,8 @@ export interface NotasRepository {
   /** Cria (sem id) ou atualiza (com id) uma nota */
   salvarNota(dados: Pick<Nota, 'titulo' | 'texto'> & { id?: string }): Promise<Nota>
   removerNota(id: string): Promise<void>
+  /** Marca ou desmarca a nota como resolvida */
+  marcarNotaResolvida(id: string, resolvida: boolean): Promise<Nota>
 }
 
 export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { exportarDados, importarDados } from './data/backup'
+import { useEffect, useMemo, useState } from 'react'
 import { acesso } from './data/acesso'
 import { usandoSupabase } from './data/supabase/cliente'
 import { Modal } from './components/Modal'
@@ -59,24 +58,6 @@ export function App() {
   const [paginaSalva, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
   const pagina: Pagina = admin || PAGINAS_COMUM.includes(paginaSalva) ? paginaSalva : 'escala-dia'
   const [dataEscala, setDataEscala] = useState(hojeISO())
-  const inputBackup = useRef<HTMLInputElement>(null)
-
-  async function aoImportar(arquivo: File | undefined) {
-    if (inputBackup.current) inputBackup.current.value = ''
-    if (!arquivo) return
-    const onde = usandoSupabase ? 'do banco de dados' : 'deste navegador'
-    if (!confirm(`Importar "${arquivo.name}"?\n\nTodos os dados atuais ${onde} serão substituídos pelos do arquivo.`)) return
-    try {
-      setImportando(true)
-      await importarDados(arquivo)
-      window.location.reload()
-    } catch (e) {
-      alert('Erro ao importar: ' + (e as Error).message)
-    } finally {
-      setImportando(false)
-    }
-  }
-  const [importando, setImportando] = useState(false)
 
   useEffect(() => localStorage.setItem(CHAVE_PAGINA, paginaSalva), [paginaSalva])
 
@@ -288,23 +269,6 @@ export function App() {
                 escala.recarregar()
               }}
             />
-          )}
-          {admin && (
-          <div className="backup">
-            <button onClick={exportarDados} title="Baixar um arquivo com todos os dados">
-              ⬇ Exportar
-            </button>
-            <button onClick={() => inputBackup.current?.click()} title="Carregar dados de um arquivo exportado" disabled={importando}>
-              {importando ? 'Importando…' : '⬆ Importar'}
-            </button>
-            <input
-              ref={inputBackup}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={(e) => aoImportar(e.target.files?.[0])}
-            />
-          </div>
           )}
           {admin && (
             <button className={`btn-notas ${pagina === 'anotacoes' ? 'ativo' : ''}`} onClick={() => setPagina('anotacoes')}>

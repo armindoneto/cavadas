@@ -19,6 +19,15 @@ export const localNotasRepository: NotasRepository = {
     return nota
   },
 
+  async marcarNotaResolvida(id, resolvida) {
+    const lista = ler<Nota>(CHAVE)
+    const nota = lista.find((n) => n.id === id)
+    if (!nota) throw new Error('Nota não encontrada')
+    const atualizada: Nota = { ...nota, resolvida, resolvidaEm: resolvida ? agora() : null }
+    gravar(CHAVE, lista.map((n) => (n.id === id ? atualizada : n)))
+    return atualizada
+  },
+
   async removerNota(id) {
     gravar(CHAVE, ler<Nota>(CHAVE).filter((n) => n.id !== id))
   },

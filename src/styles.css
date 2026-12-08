@@ -81,20 +81,6 @@ h2 { font-size: 1.15rem; }
 }
 .menu-rodape { margin-top: auto; font-size: 0.72rem; padding: 0 8px; }
 .menu-rodape p { margin: 0 0 8px; opacity: 0.5; }
-.backup { display: flex; gap: 6px; }
-.backup button {
-  flex: 1;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: inherit;
-  border-radius: 6px;
-  padding: 6px 4px;
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.backup button:hover { background: rgba(255, 255, 255, 0.14); }
-
 /* Conteúdo */
 .conteudo { flex: 1; padding: 28px 32px; min-width: 0; }
 .pagina-topo { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; gap: 16px; }
@@ -629,3 +615,15 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .btn-admin.ativo { gap: 6px; }
 .admin-acoes button { padding: 4px 6px; }
 .sync-textos strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Help Desk: notas resolvidas */
+.btn-resolver { background: var(--paga); border-color: var(--paga); color: #fff; }
+.btn-resolver:hover { background: #256a42; border-color: #256a42; }
+.nota-item.resolvida { background: var(--paga-bg); border-color: #b9dfc8; }
+.nota-item.resolvida strong { color: var(--paga); }
+.nota-item.resolvida.ativa { border-color: var(--paga); box-shadow: inset 3px 0 0 var(--paga); }
+.nota-check { font-weight: 800; }
+.nota-editor.resolvida { border-color: #9fd3b4; }
+.nota-editor.resolvida .nota-titulo, .nota-editor.resolvida textarea { background: #f3fbf6; }
+.nota-editor.resolvida footer { background: var(--paga-bg); border-top-color: #b9dfc8; }
+.nota-faixa-resolvida { background: var(--paga); color: #fff; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }

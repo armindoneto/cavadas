@@ -57,6 +57,14 @@ export function AnotacoesPage() {
     setAviso('✓ Nota salva')
   }, [selecionada, titulo, texto, carregar])
 
+  async function alternarResolvida() {
+    if (!atual) return
+    if (alterada) await salvar() // guarda o texto antes de mudar a situação
+    await repo.marcarNotaResolvida(atual.id, !atual.resolvida)
+    await carregar()
+    setAviso(atual.resolvida ? 'Nota reaberta' : '✓ Marcada como resolvida')
+  }
+
   async function excluir() {
     if (!atual || !confirm(`Excluir a nota "${tituloExibido(atual)}"?`)) return
     await repo.removerNota(atual.id)
@@ -103,8 +111,15 @@ export function AnotacoesPage() {
             <p className="sub notas-vazio">{notas.length ? 'Nenhuma nota encontrada.' : 'Nenhuma nota ainda.'}</p>
           ) : (
             filtradas.map((n) => (
-              <button key={n.id} className={`nota-item ${n.id === selecionada ? 'ativa' : ''}`} onClick={() => abrir(n)}>
-                <strong>{tituloExibido(n)}</strong>
+              <button
+                key={n.id}
+                className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.resolvida ? 'resolvida' : ''}`}
+                onClick={() => abrir(n)}
+              >
+                <strong>
+                  {n.resolvida && <span className="nota-check">✓ </span>}
+                  {tituloExibido(n)}
+                </strong>
                 <span className="nota-previa">{n.titulo ? n.texto.slice(0, 90) : n.texto.split('\n').slice(1).join(' ').slice(0, 90)}</span>
                 <small>{fmtData(n.atualizadoEm)}</small>
               </button>
@@ -113,7 +128,12 @@ export function AnotacoesPage() {
         </aside>
 
         {selecionada ? (
-          <div className="nota-editor">
+          <div className={`nota-editor ${atual?.resolvida ? 'resolvida' : ''}`}>
+            {atual?.resolvida && (
+              <div className="nota-faixa-resolvida">
+                ✓ Resolvida{atual.resolvidaEm ? ` em ${fmtData(atual.resolvidaEm)}` : ''}
+              </div>
+            )}
             <input
               className="nota-titulo"
               placeholder="Título (opcional)"
@@ -135,7 +155,7 @@ export function AnotacoesPage() {
             <footer>
               <span className="sub">
                 {aviso ? (
-                  <span className={aviso.startsWith('✓') ? 'ok-salvo' : 'erro'}>{aviso}</span>
+                  <span className={aviso.startsWith('✓') ? 'ok-salvo' : aviso === 'Nota reaberta' ? '' : 'erro'}>{aviso}</span>
                 ) : alterada ? (
                   'Alterações não salvas · Ctrl+S para salvar'
                 ) : atual ? (
@@ -148,6 +168,15 @@ export function AnotacoesPage() {
                 {atual && (
                   <button className="btn perigo" onClick={excluir}>
                     Excluir
+                  </button>
+                )}
+                {atual && (
+                  <button
+                    className={`btn ${atual.resolvida ? '' : 'btn-resolver'}`}
+                    onClick={alternarResolvida}
+                    title={atual.resolvida ? 'Voltar a nota para em aberto' : 'Marcar como finalizada'}
+                  >
+                    {atual.resolvida ? '↺ Reabrir' : '✓ Resolvido'}
                   </button>
                 )}
                 <button className="btn primario" onClick={salvar} disabled={!alterada}>

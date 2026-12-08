@@ -58,9 +58,7 @@ projeto Supabase com outro sistema sem misturar tabelas.
 3. Na **Vercel** (Settings → Environment Variables) e no `.env.local` para rodar na sua máquina,
    configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (veja `.env.example`; os dois
    ficam em Project Settings → API Keys / Data API). Depois faça um novo deploy.
-4. Entre na **Administração** com a senha inicial `cavadas` e troque-a em **🔑 Alterar senha**.
-5. Para trazer os dados que estavam no navegador: no endereço antigo (modo local), clique em
-   **⬇ Exportar**; no sistema já ligado ao Supabase, entre na Administração e use **⬆ Importar**.
+4. Entre na **Administração** com a senha inicial `cavadas` e troque-a no ícone **🔑**.
 
 Quando uma atualização trouxer um arquivo novo em `supabase/migrations/`, rode-o no SQL Editor
 **antes** de publicar a nova versão. Cada arquivo roda uma única vez.
@@ -82,7 +80,7 @@ abre sem senha. Útil para testes.
 
 ```
 src/
-  data/        camada de dados: interface, modo local (localStorage), supabase/, acesso e backup
+  data/        camada de dados: interface, modo local (localStorage), supabase/, acesso e sincronização
   pages/       ContasPage, FornecedoresPage (Credores), RelatorioContas
   pages/escala EscalaDia, CoberturaSemana, Funcionarios, Indisponibilidades
   components/  Modal, CategoriaSelect

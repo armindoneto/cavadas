@@ -72,13 +72,13 @@ const paraNota = (r: any): Nota => ({
   id: r.id,
   titulo: r.titulo,
   texto: r.texto,
+  resolvida: !!r.resolvida,
+  resolvidaEm: r.resolvida_em ?? null,
   criadoEm: r.criado_em,
   atualizadoEm: r.atualizado_em,
 })
 
-export const linhas = {
-  categoria: (c: Categoria) => ({ id: c.id, nome: c.nome }),
-  credor: (f: Fornecedor) => ({ id: f.id, nome: f.nome, categoria_id: f.categoriaId }),
+const linhas = {
   conta: (c: Partial<Conta>) =>
     limpar({
       id: c.id,
@@ -113,7 +113,6 @@ export const linhas = {
     abertura: e.abertura,
     fechamento: e.fechamento,
   }),
-  nota: (n: Nota) => ({ id: n.id, titulo: n.titulo, texto: n.texto, criado_em: n.criadoEm, atualizado_em: n.atualizadoEm }),
 }
 
 /** Remove chaves undefined (para updates parciais) */
@@ -122,7 +121,7 @@ function limpar<T extends Record<string, unknown>>(o: T): Partial<T> {
 }
 
 /** Lê todas as linhas de uma tabela, em páginas (a API devolve no máximo 1000 por vez). */
-export async function lerTudo(tabela: string, ordem?: string): Promise<any[]> {
+async function lerTudo(tabela: string, ordem?: string): Promise<any[]> {
   const pagina = 1000
   const todas: any[] = []
   for (let de = 0; ; de += pagina) {
@@ -267,38 +266,8 @@ export const supabaseRepository: DataRepository = {
   async removerNota(id) {
     ok(await db().from('notas').delete().eq('id', id))
   },
-}
-
-/* ---------- Backup: substituir todos os dados ---------- */
-
-export interface DadosCompletos {
-  categorias: Categoria[]
-  fornecedores: Fornecedor[]
-  contas: Conta[]
-  funcionarios: Funcionario[]
-  indisponibilidades: Indisponibilidade[]
-  turnos: Turno[]
-  config: ConfigEscala
-  notas: Nota[]
-}
-
-async function inserirEmLotes(tabela: string, registros: object[]) {
-  for (let i = 0; i < registros.length; i += 500) {
-    ok(await db().from(tabela).insert(registros.slice(i, i + 500)))
-  }
-}
-
-/** Apaga tudo do schema e grava os dados informados (usado pelo Importar). */
-export async function substituirTudo(d: DadosCompletos) {
-  for (const t of ['turnos', 'indisponibilidades', 'funcionarios', 'contas', 'credores', 'categorias', 'notas']) {
-    ok(await db().from(t).delete().not('id', 'is', null))
-  }
-  await inserirEmLotes('categorias', d.categorias.map(linhas.categoria))
-  await inserirEmLotes('credores', d.fornecedores.map(linhas.credor))
-  await inserirEmLotes('contas', d.contas.map((c) => linhas.conta({ ...c, pago: !!c.pago, dataPagamento: c.dataPagamento ?? null, pagoPor: c.pagoPor ?? null })))
-  await inserirEmLotes('funcionarios', d.funcionarios.map((f) => linhas.funcionario({ ...f, ativo: f.ativo ?? true })))
-  await inserirEmLotes('indisponibilidades', d.indisponibilidades.map((i) => linhas.indisp({ ...i, horaInicio: i.horaInicio ?? null, horaFim: i.horaFim ?? null })))
-  await inserirEmLotes('turnos', d.turnos.map(linhas.turno))
-  await gravarConfig(d.config)
-  await inserirEmLotes('notas', d.notas.map(linhas.nota))
+  async marcarNotaResolvida(id, resolvida) {
+    const mudancas = { resolvida, resolvida_em: resolvida ? new Date().toISOString() : null }
+    return paraNota(ok(await db().from('notas').update(mudancas).eq('id', id).select().single()))
+  },
 }

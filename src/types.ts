@@ -104,6 +104,9 @@ export interface Nota {
   id: string
   titulo: string
   texto: string
+  /** Marcada como resolvida (finalizada) */
+  resolvida?: boolean
+  resolvidaEm?: string | null
   criadoEm: string
   atualizadoEm: string
 }
