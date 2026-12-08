@@ -105,7 +105,7 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
             <thead>
               <tr>
                 <th>Vencimento</th>
-                <th>Fornecedor</th>
+                <th>Credor</th>
                 <th>Descrição</th>
                 <th className="num">Valor</th>
                 <th>Situação</th>

@@ -43,11 +43,20 @@ export function ContasPage({ dados }: { dados: Dados }) {
   const contasDoMes = useMemo(() => contas.filter((c) => c.vencimento.startsWith(mes)), [contas, mes])
 
   const resumo = useMemo(() => {
-    const r = { total: 0, pago: 0, aPagar: 0, atrasado: 0, proximo: 0, qtdAtrasadas: 0, qtdProximas: 0 }
+    const r = { total: 0, pago: 0, pagoPadaria: 0, pagoOutros: 0, qtdPadaria: 0, qtdOutros: 0, aPagar: 0, atrasado: 0, proximo: 0, qtdAtrasadas: 0, qtdProximas: 0 }
     contasDoMes.forEach((c) => {
       const s = statusDaConta(c, hoje)
       r.total += c.valor
-      if (s === 'paga') r.pago += c.valor
+      if (s === 'paga') {
+        r.pago += c.valor
+        if (c.pagoPor) {
+          r.pagoOutros += c.valor
+          r.qtdOutros++
+        } else {
+          r.pagoPadaria += c.valor
+          r.qtdPadaria++
+        }
+      }
       else r.aPagar += c.valor
       if (s === 'atrasada') {
         r.atrasado += c.valor
@@ -138,7 +147,8 @@ export function ContasPage({ dados }: { dados: Dados }) {
 
       <div className="cartoes">
         <Cartao rotulo="Total do mês" valor={resumo.total} />
-        <Cartao rotulo="Pago" valor={resumo.pago} classe="paga" />
+        <Cartao rotulo="Pago pela padaria" valor={resumo.pagoPadaria} qtd={resumo.qtdPadaria} classe="paga destaque-pago" />
+        <Cartao rotulo="Pago por outras pessoas" valor={resumo.pagoOutros} qtd={resumo.qtdOutros} classe="outros" />
         <Cartao rotulo="A pagar" valor={resumo.aPagar} />
         <Cartao rotulo={`Vencendo em ${DIAS_ALERTA} dias`} valor={resumo.proximo} qtd={resumo.qtdProximas} classe="proxima" />
         <Cartao rotulo="Atrasado" valor={resumo.atrasado} qtd={resumo.qtdAtrasadas} classe="atrasada" />
@@ -159,7 +169,7 @@ export function ContasPage({ dados }: { dados: Dados }) {
           <thead>
             <tr>
               <th>Vencimento</th>
-              <th>Fornecedor</th>
+              <th>Credor</th>
               <th>Descrição</th>
               <th className="num">Valor</th>
               <th>Situação</th>
@@ -320,7 +330,7 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
   const [descricao, setDescricao] = useState(conta?.descricao ?? '')
   const [erro, setErro] = useState('')
 
-  // Cadastro rápido de fornecedor dentro do lançamento
+  // Cadastro rápido de credor dentro do lançamento
   const [novoForn, setNovoForn] = useState(false)
   const [nomeForn, setNomeForn] = useState('')
   const [categoriaForn, setCategoriaForn] = useState('')
@@ -334,10 +344,10 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
 
     let fid = fornecedorId
     if (novoForn) {
-      if (!nomeForn.trim() || !categoriaForn) return setErro('Informe nome e categoria do novo fornecedor.')
+      if (!nomeForn.trim() || !categoriaForn) return setErro('Informe nome e categoria do novo credor.')
       fid = (await repo.criarFornecedor({ nome: nomeForn, categoriaId: categoriaForn })).id
     }
-    if (!fid) return setErro('Selecione o fornecedor.')
+    if (!fid) return setErro('Selecione o credor.')
 
     const payload = { vencimento, valor: v, fornecedorId: fid, descricao: descricao.trim() || undefined }
     const salvo = conta ? await repo.atualizarConta(conta.id, payload) : await repo.criarConta(payload)
@@ -366,10 +376,10 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
       </div>
 
       <label>
-        Fornecedor
+        Credor
         {novoForn ? (
           <div className="sub-form">
-            <input placeholder="Nome do novo fornecedor" value={nomeForn} onChange={(e) => setNomeForn(e.target.value)} />
+            <input placeholder="Nome do novo credor" value={nomeForn} onChange={(e) => setNomeForn(e.target.value)} />
             <CategoriaSelect
               categorias={dados.categorias}
               valor={categoriaForn}
@@ -377,7 +387,7 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
               onCategoriaCriada={dados.recarregar}
             />
             <button type="button" className="btn link" onClick={() => setNovoForn(false)}>
-              Escolher fornecedor existente
+              Escolher credor existente
             </button>
           </div>
         ) : (
@@ -386,14 +396,14 @@ function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | nul
             onChange={(e) => (e.target.value === NOVO_FORNECEDOR ? setNovoForn(true) : setFornecedorId(e.target.value))}
           >
             <option value="" disabled>
-              Selecione o fornecedor
+              Selecione o credor
             </option>
             {dados.fornecedores.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.nome}
               </option>
             ))}
-            <option value={NOVO_FORNECEDOR}>+ Cadastrar novo fornecedor…</option>
+            <option value={NOVO_FORNECEDOR}>+ Cadastrar novo credor…</option>
           </select>
         )}
       </label>

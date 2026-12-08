@@ -1,14 +1,15 @@
 # Cavadas Padaria · Gestão
 
-Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Fornecedores** e **Escala**.
+Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores** e **Escala**.
 
 ## Funcionalidades
 
-- **Fornecedores**: cadastro com nome e categoria, busca, filtro por categoria, edição e remoção.
+- **Credores**: cadastro com nome e categoria, busca, filtro por categoria, edição e remoção.
   - É possível criar uma **nova categoria na hora** do cadastro (opção "+ Nova categoria…").
-- **Contas a pagar**: lançamento com data de vencimento, valor, fornecedor e descrição opcional.
-  - Também é possível cadastrar um fornecedor novo direto no lançamento da conta.
-  - Listagem **filtrada por mês**, com resumo (total, pago, a pagar, vencendo, atrasado).
+- **Contas a pagar**: lançamento com data de vencimento, valor, credor e descrição opcional.
+  - Também é possível cadastrar um credor novo direto no lançamento da conta.
+  - Listagem **filtrada por mês**, com resumo (total, pago pela padaria, pago por outras pessoas,
+    a pagar, vencendo, atrasado).
   - Aviso visual por situação: **paga** (verde), **vence em até 7 dias** (amarelo), **atrasada** (vermelho).
   - Filtros rápidos por situação, editar e excluir.
   - Ao marcar como paga, informa a data do pagamento e, se for o caso, quem pagou (outra pessoa).
@@ -58,7 +59,7 @@ As telas não precisam ser alteradas.
 ```
 src/
   data/        camada de dados (interface, localStorage, hook useDados)
-  pages/       ContasPage, FornecedoresPage
+  pages/       ContasPage, FornecedoresPage (Credores), RelatorioContas
   pages/escala EscalaDia, CoberturaSemana, Funcionarios, Indisponibilidades
   components/  Modal, CategoriaSelect
   utils/       formatação, situação das contas e cálculos de escala/cobertura

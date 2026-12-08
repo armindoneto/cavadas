@@ -155,7 +155,7 @@ input:focus, select:focus { outline: 2px solid #e2b89d; border-color: var(--marc
 .chip.ativo { background: var(--texto); color: #fff; border-color: var(--texto); }
 
 /* Cartões de resumo */
-.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .cartao {
   background: var(--superficie);
   border: 1px solid var(--borda);
@@ -537,3 +537,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 }
 .rel-pago-atraso { color: #c0392b; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .rel-legenda { margin: 3mm 0 0; font-size: 8pt; color: #6b5e53; }
+
+.cartao.destaque-pago { background: var(--paga-bg); border-color: #b9dfc8; }
+.cartao.destaque-pago strong { color: var(--paga); }
+.cartao.outros { border-left-color: #8a6d9e; }

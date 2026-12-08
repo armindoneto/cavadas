@@ -36,7 +36,7 @@ export function FornecedoresPage({ dados }: { dados: Dados }) {
   }
 
   async function remover(f: Fornecedor) {
-    if (!confirm(`Remover o fornecedor "${f.nome}"?`)) return
+    if (!confirm(`Remover o credor "${f.nome}"?`)) return
     try {
       await repo.removerFornecedor(f.id)
       await recarregar()
@@ -49,11 +49,11 @@ export function FornecedoresPage({ dados }: { dados: Dados }) {
     <section>
       <header className="pagina-topo">
         <div>
-          <h1>Fornecedores</h1>
+          <h1>Credores</h1>
           <p className="sub">{fornecedores.length} cadastrado(s)</p>
         </div>
         <button className="btn primario" onClick={abrirNovo}>
-          + Novo fornecedor
+          + Novo credor
         </button>
       </header>
 
@@ -71,7 +71,7 @@ export function FornecedoresPage({ dados }: { dados: Dados }) {
 
       {filtrados.length === 0 ? (
         <div className="vazio">
-          {fornecedores.length === 0 ? 'Nenhum fornecedor cadastrado ainda.' : 'Nenhum fornecedor encontrado.'}
+          {fornecedores.length === 0 ? 'Nenhum credor cadastrado ainda.' : 'Nenhum credor encontrado.'}
         </div>
       ) : (
         <table className="tabela">
@@ -106,7 +106,7 @@ export function FornecedoresPage({ dados }: { dados: Dados }) {
       )}
 
       <Modal
-        titulo={editando ? 'Editar fornecedor' : 'Novo fornecedor'}
+        titulo={editando ? 'Editar credor' : 'Novo credor'}
         aberto={modalAberto}
         onFechar={() => setModalAberto(false)}
       >
@@ -134,7 +134,7 @@ export function FornecedorForm({ dados, fornecedor, onSalvo }: FormProps) {
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
-    if (!nome.trim()) return setErro('Informe o nome do fornecedor.')
+    if (!nome.trim()) return setErro('Informe o nome do credor.')
     if (!categoriaId) return setErro('Selecione ou crie uma categoria.')
     const salvo = fornecedor
       ? await repo.atualizarFornecedor(fornecedor.id, { nome: nome.trim(), categoriaId })
@@ -147,7 +147,7 @@ export function FornecedorForm({ dados, fornecedor, onSalvo }: FormProps) {
     <form className="form" onSubmit={salvar}>
       <label>
         Nome
-        <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Moinho São Jorge" />
+        <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Moinho São Jorge, Companhia de Energia" />
       </label>
       <label>
         Categoria

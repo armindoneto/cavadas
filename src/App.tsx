@@ -92,11 +92,11 @@ export function App() {
   const todosGrupos: GrupoMenu[] = [
     {
       id: 'financeiro',
-      rotulo: 'Contas e Fornecedores',
+      rotulo: 'Contas e Credores',
       icone: '💰',
       itens: [
         { id: 'contas', rotulo: 'Contas a pagar', alerta: alertasContas },
-        { id: 'fornecedores', rotulo: 'Fornecedores' },
+        { id: 'fornecedores', rotulo: 'Credores' },
       ],
     },
     {

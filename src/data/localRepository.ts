@@ -23,15 +23,24 @@ export function gravar<T>(key: string, itens: T[]) {
 export const agora = () => new Date().toISOString()
 export const novoId = () => crypto.randomUUID()
 
-const CATEGORIAS_PADRAO = ['Farinhas e Grãos', 'Laticínios', 'Embalagens', 'Energia e Água', 'Manutenção']
+const CATEGORIAS_PADRAO = ['Contas Fixas', 'Gastos Individuais', 'Fornecedor']
+
+// Categorias padrão da primeira versão; removidas na migração se ninguém as usar
+const CATEGORIAS_ANTIGAS = ['Farinhas e Grãos', 'Laticínios', 'Embalagens', 'Energia e Água', 'Manutenção']
+const CHAVE_MIGRACAO = 'cavadas:categorias-v2'
 
 function garantirCategoriasIniciais() {
-  if (localStorage.getItem(KEYS.categorias) === null) {
-    gravar<Categoria>(
-      KEYS.categorias,
-      CATEGORIAS_PADRAO.map((nome) => ({ id: novoId(), nome, criadoEm: agora() })),
-    )
-  }
+  if (localStorage.getItem(CHAVE_MIGRACAO)) return
+  const emUso = new Set(ler<Fornecedor>(KEYS.fornecedores).map((f) => f.categoriaId))
+  const atuais = ler<Categoria>(KEYS.categorias).filter((c) => !CATEGORIAS_ANTIGAS.includes(c.nome) || emUso.has(c.id))
+  const nomes = new Set(atuais.map((c) => c.nome.toLowerCase()))
+  const novas = CATEGORIAS_PADRAO.filter((n) => !nomes.has(n.toLowerCase())).map((nome) => ({
+    id: novoId(),
+    nome,
+    criadoEm: agora(),
+  }))
+  gravar<Categoria>(KEYS.categorias, [...atuais, ...novas])
+  localStorage.setItem(CHAVE_MIGRACAO, '1')
 }
 
 export const localRepository: FinanceiroRepository = {
@@ -64,7 +73,7 @@ export const localRepository: FinanceiroRepository = {
   async atualizarFornecedor(id, dados) {
     const lista = ler<Fornecedor>(KEYS.fornecedores)
     const idx = lista.findIndex((f) => f.id === id)
-    if (idx < 0) throw new Error('Fornecedor não encontrado')
+    if (idx < 0) throw new Error('Credor não encontrado')
     lista[idx] = { ...lista[idx], ...dados }
     gravar(KEYS.fornecedores, lista)
     return lista[idx]
@@ -72,7 +81,7 @@ export const localRepository: FinanceiroRepository = {
 
   async removerFornecedor(id) {
     if (ler<Conta>(KEYS.contas).some((c) => c.fornecedorId === id)) {
-      throw new Error('Este fornecedor possui contas lançadas e não pode ser removido.')
+      throw new Error('Este credor possui contas lançadas e não pode ser removido.')
     }
     gravar(KEYS.fornecedores, ler<Fornecedor>(KEYS.fornecedores).filter((f) => f.id !== id))
   },
