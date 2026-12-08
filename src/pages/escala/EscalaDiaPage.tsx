@@ -56,8 +56,6 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
     () => coberturaDoDia(data, funcionarios, turnos, indisponibilidades, config),
     [data, funcionarios, turnos, indisponibilidades, config],
   )
-  const horasComFalta = cobertura.filter((c) => c.falta > 0)
-  const horasSemGente = cobertura.filter((c) => c.disponiveis < c.minimo)
 
   const salvarHoras = useCallback(
     async (funcionarioId: string, novas: Set<number>) => {
@@ -156,38 +154,6 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false }:
         </div>
       ) : (
         <>
-          <div className="cartoes">
-            <div className={`cartao ${horasComFalta.length ? 'atrasada' : 'paga'}`}>
-              <span className="cartao-rotulo">Horas com falta de pessoal</span>
-              <strong>{horasComFalta.length ? `${horasComFalta.length} hora(s)` : 'Nenhuma'}</strong>
-              <span className="sub">Comparado ao mínimo de cada hora</span>
-            </div>
-            <div className={`cartao ${horasSemGente.length ? 'atrasada' : ''}`}>
-              <span className="cartao-rotulo">Horas sem gente disponível suficiente</span>
-              <strong>{horasSemGente.length ? `${horasSemGente.length} hora(s)` : 'Nenhuma'}</strong>
-              <span className="sub">Mesmo escalando todos os disponíveis</span>
-            </div>
-            <div className="cartao">
-              <span className="cartao-rotulo">Escalados no dia</span>
-              <strong>
-                {linhas.filter((l) => l.escaladas.size).length} de {ativos.length}
-              </strong>
-              <span className="sub">{linhas.reduce((s, l) => s + l.escaladas.size, 0)} horas no total</span>
-            </div>
-            <div className={`cartao ${linhas.some((l) => l.indisps.length) ? 'proxima' : ''}`}>
-              <span className="cartao-rotulo">Indisponíveis hoje</span>
-              <strong>{linhas.filter((l) => l.indisps.length).length} funcionário(s)</strong>
-              <span className="sub">{linhas.filter((l) => l.indisps.some((i) => i.diaInteiro)).length} o dia inteiro</span>
-            </div>
-          </div>
-
-          {horasComFalta.length > 0 && (
-            <div className="aviso atrasada">
-              ⚠ Falta de pessoal em:{' '}
-              {horasComFalta.map((c) => `${horaCurta(c.hora)} (faltam ${c.falta})`).join(' · ')}
-            </div>
-          )}
-
           <div className="grade-escala-wrap">
             <table className={`grade-escala ${somenteLeitura ? 'leitura' : ''}`}>
               <thead>

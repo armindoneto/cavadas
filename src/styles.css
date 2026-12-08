@@ -398,3 +398,30 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .grade-escala.leitura .celula { cursor: default; }
 .grade-escala.leitura .celula.livre:hover { background: none; }
 .grade-escala.leitura .celula.escalado:hover { background: var(--marca); }
+
+/* Escala mensal */
+.filtro-func { width: auto; min-width: 220px; }
+.titulo-secao { margin: 26px 0 10px; font-size: 1.05rem; }
+.clicavel { cursor: pointer; }
+.tabela tr.clicavel:hover td { background: #fbf5ee; }
+.tabela tfoot td { background: #fbf9f6; border-top: 1px solid var(--borda); border-bottom: 0; }
+.detalhe-topo { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.linha-folga td { color: var(--texto-suave); }
+.linha-hoje td:first-child { box-shadow: inset 4px 0 0 var(--marca); }
+
+.grade-mes { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.8rem; }
+.grade-mes th, .grade-mes td { border-bottom: 1px solid var(--borda); border-left: 1px solid #f1ece5; text-align: center; min-width: 30px; height: 34px; }
+.grade-mes th { background: #fbf9f6; font-weight: 600; color: var(--texto); cursor: pointer; padding: 4px 0; line-height: 1.1; }
+.grade-mes th span { display: block; font-size: 0.65rem; color: var(--texto-suave); font-weight: 400; }
+.grade-mes th:hover { background: #f3e5d8; }
+.grade-mes th.col-nome, .grade-mes th.col-total { cursor: default; }
+.grade-mes .fds { background: #f6f1ea; }
+.grade-mes th.hoje { background: var(--marca); color: #fff; }
+.grade-mes th.hoje span { color: #f6ecde; }
+.grade-mes td.trab { background: var(--marca); color: #fff; font-weight: 700; }
+.grade-mes td.indisp-dia { background: repeating-linear-gradient(45deg, #e4ddd3, #e4ddd3 4px, #f2ede6 4px, #f2ede6 8px); }
+.grade-mes tfoot td { background: #fbf9f6; font-weight: 700; }
+.grade-mes .col-nome { font-weight: 600; min-width: 160px; }
+.legenda .leg-trab { background: var(--marca); }
+.legenda .leg-indisp { background: repeating-linear-gradient(45deg, #e4ddd3, #e4ddd3 3px, #f2ede6 3px, #f2ede6 6px); }
+.legenda .leg-fds { background: #f6f1ea; }

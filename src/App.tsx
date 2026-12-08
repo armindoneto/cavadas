@@ -8,11 +8,22 @@ import { EscalaDiaPage } from './pages/escala/EscalaDiaPage'
 import { CoberturaSemanaPage } from './pages/escala/CoberturaSemanaPage'
 import { FuncionariosPage } from './pages/escala/FuncionariosPage'
 import { IndisponibilidadesPage } from './pages/escala/IndisponibilidadesPage'
+import { EscalaMensalPage } from './pages/escala/EscalaMensalPage'
 import { statusDaConta } from './utils/status'
 import { coberturaDoDia } from './utils/escala'
 import { hojeISO } from './utils/format'
 
-type Pagina = 'contas' | 'fornecedores' | 'escala-dia' | 'escala-semana' | 'funcionarios' | 'indisponibilidades'
+type Pagina =
+  | 'contas'
+  | 'fornecedores'
+  | 'escala-dia'
+  | 'escala-mensal'
+  | 'escala-semana'
+  | 'funcionarios'
+  | 'indisponibilidades'
+
+/** Páginas que o usuário comum (sem Administração) pode acessar */
+const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal']
 
 interface ItemMenu {
   id: Pagina
@@ -36,8 +47,7 @@ export function App() {
   // Perfil temporário: sem login por enquanto, basta clicar em "Administração"
   const [admin, setAdmin] = useState(() => localStorage.getItem(CHAVE_PERFIL) === 'admin')
   const [paginaSalva, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
-  // Usuário comum só vê a escala do dia
-  const pagina: Pagina = admin ? paginaSalva : 'escala-dia'
+  const pagina: Pagina = admin || PAGINAS_COMUM.includes(paginaSalva) ? paginaSalva : 'escala-dia'
   const [dataEscala, setDataEscala] = useState(hojeISO())
   const inputBackup = useRef<HTMLInputElement>(null)
 
@@ -93,6 +103,7 @@ export function App() {
       icone: '🗓',
       itens: [
         { id: 'escala-dia', rotulo: 'Escala do dia', alerta: faltaHoje },
+        { id: 'escala-mensal', rotulo: 'Escala mensal' },
         { id: 'escala-semana', rotulo: 'Cobertura da semana' },
         { id: 'funcionarios', rotulo: 'Funcionários' },
         { id: 'indisponibilidades', rotulo: 'Indisponibilidades' },
@@ -102,7 +113,7 @@ export function App() {
 
   const grupos: GrupoMenu[] = admin
     ? todosGrupos
-    : [{ ...todosGrupos[1], itens: todosGrupos[1].itens.filter((i) => i.id === 'escala-dia') }]
+    : [{ ...todosGrupos[1], itens: todosGrupos[1].itens.filter((i) => PAGINAS_COMUM.includes(i.id)) }]
 
   const grupoAtual = grupos.find((g) => g.itens.some((i) => i.id === pagina))?.id
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual, 'escala'] : ['escala']))
@@ -129,6 +140,16 @@ export function App() {
             escala={escala}
             data={dataEscala}
             setData={setDataEscala}
+            abrirDia={(d) => {
+              setDataEscala(d)
+              setPagina('escala-dia')
+            }}
+          />
+        )
+      case 'escala-mensal':
+        return (
+          <EscalaMensalPage
+            escala={escala}
             abrirDia={(d) => {
               setDataEscala(d)
               setPagina('escala-dia')
