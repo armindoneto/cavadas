@@ -478,3 +478,58 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .cob.fechado { background: #efebe5; color: #b9aea2; cursor: default; font-weight: 400; }
 .cab-especial { font-size: 0.66rem !important; color: var(--proxima) !important; text-transform: none !important; }
 .form label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; font-size: 0.9rem; }
+
+/* Pagamento */
+.resumo-conta { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: #fbf9f6; border: 1px solid var(--borda); border-radius: 8px; font-size: 0.9rem; }
+.pago-por { font-style: italic; }
+
+/* Relatório A4 */
+.relatorio-overlay { position: fixed; inset: 0; z-index: 50; background: #6b625a; overflow-y: auto; padding-bottom: 40px; }
+.relatorio-barra {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 20px; background: #2b2420; color: #f6ecde; font-weight: 600;
+}
+.folha-a4 {
+  width: 210mm; min-height: 297mm; margin: 24px auto; padding: 14mm 14mm 12mm;
+  background: #fff; color: #222; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  font-size: 10pt; display: flex; flex-direction: column;
+}
+.rel-cabecalho { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #46240f; padding-bottom: 8mm; margin-bottom: 6mm; }
+.rel-cabecalho img { height: 18mm; }
+.rel-cabecalho div { text-align: right; }
+.rel-cabecalho h1 { font-size: 16pt; color: #46240f; }
+.rel-cabecalho p { margin: 2px 0 0; font-size: 12pt; }
+.rel-resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 6mm; }
+.rel-resumo div { border: 1px solid #d9cfc3; border-radius: 3mm; padding: 3mm 4mm; display: flex; flex-direction: column; }
+.rel-resumo span { font-size: 8pt; color: #6b5e53; text-transform: uppercase; letter-spacing: 0.03em; }
+.rel-resumo strong { font-size: 12pt; }
+.rel-resumo small { font-size: 8pt; color: #6b5e53; }
+.rel-resumo .alerta { border-color: #c0392b; }
+.rel-resumo .alerta strong { color: #c0392b; }
+.rel-tabela { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+.rel-tabela th { text-align: left; font-size: 7.5pt; text-transform: uppercase; color: #6b5e53; border-bottom: 1.5px solid #46240f; padding: 2mm 1.5mm; }
+.rel-tabela td { padding: 2mm 1.5mm; border-bottom: 1px solid #e6dfd4; vertical-align: top; }
+.rel-tabela td small { display: block; color: #8a7d72; font-size: 7pt; }
+.rel-tabela .num { text-align: right; white-space: nowrap; }
+.rel-tabela tr { page-break-inside: avoid; }
+.rel-tabela tfoot td { font-weight: 700; border-top: 1.5px solid #46240f; border-bottom: 0; }
+.rel-status { font-weight: 700; }
+.rel-status.paga { color: #2e7d4f; }
+.rel-status.atrasada { color: #c0392b; }
+.rel-status.aberta { color: #6b5e53; }
+.rel-vazio { text-align: center; color: #6b5e53; padding: 10mm 0; }
+.rel-terceiros { margin-top: 6mm; padding: 3mm 4mm; border: 1px solid #e7c9b0; background: #fbf1e8; border-radius: 3mm; font-size: 9pt; page-break-inside: avoid; }
+.rel-terceiros h2 { font-size: 10pt; color: #46240f; margin-bottom: 2mm; }
+.rel-terceiros ul { margin: 0; padding-left: 5mm; }
+.rel-terceiros p { margin: 2mm 0 0; }
+.rel-rodape { margin-top: auto; padding-top: 6mm; font-size: 7.5pt; color: #8a7d72; text-align: center; }
+
+@page { size: A4; margin: 10mm; }
+@media print {
+  body.imprimindo-relatorio #root, .relatorio-barra { display: none !important; }
+  :root, body.imprimindo-relatorio { background: #fff !important; }
+  .relatorio-overlay { position: static; background: none; overflow: visible; padding: 0; }
+  .folha-a4 { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .rel-resumo div, .rel-status, .rel-terceiros { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

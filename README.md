@@ -10,7 +10,10 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Fornecedo
   - Também é possível cadastrar um fornecedor novo direto no lançamento da conta.
   - Listagem **filtrada por mês**, com resumo (total, pago, a pagar, vencendo, atrasado).
   - Aviso visual por situação: **paga** (verde), **vence em até 7 dias** (amarelo), **atrasada** (vermelho).
-  - Filtros rápidos por situação, marcar/desmarcar como paga, editar e excluir.
+  - Filtros rápidos por situação, editar e excluir.
+  - Ao marcar como paga, informa a data do pagamento e, se for o caso, quem pagou (outra pessoa).
+  - **Relatório do mês** em A4, pronto para imprimir ou salvar em PDF, com situação, datas de
+    pagamento e destaque das contas pagas por outras pessoas.
   - Alerta quando há contas atrasadas em outros meses.
 
 ### Escala

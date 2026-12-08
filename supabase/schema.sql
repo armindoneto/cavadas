@@ -22,6 +22,7 @@ create table if not exists contas (
   descricao text,
   pago boolean not null default false,
   data_pagamento date,
+  pago_por text, -- preenchido quando a conta foi paga por outra pessoa
   criado_em timestamptz not null default now()
 );
 

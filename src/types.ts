@@ -22,6 +22,8 @@ export interface Conta {
   pago: boolean
   /** Data do pagamento no formato YYYY-MM-DD */
   dataPagamento?: string | null
+  /** Preenchido quando a conta foi paga por outra pessoa */
+  pagoPor?: string | null
   criadoEm: string
 }
 

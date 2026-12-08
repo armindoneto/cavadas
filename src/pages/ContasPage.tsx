@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { RelatorioContas } from './RelatorioContas'
 import type { Conta } from '../types'
 import type { Dados } from '../data/useDados'
 import { repo } from '../data'
@@ -32,6 +33,8 @@ export function ContasPage({ dados }: { dados: Dados }) {
   const [filtro, setFiltro] = useState<FiltroStatus>('todas')
   const [editando, setEditando] = useState<Conta | null>(null)
   const [modalAberto, setModalAberto] = useState(false)
+  const [pagando, setPagando] = useState<Conta | null>(null)
+  const [relatorio, setRelatorio] = useState(false)
   const hoje = hojeISO()
 
   const fornecedorPorId = useMemo(() => new Map(fornecedores.map((f) => [f.id, f])), [fornecedores])
@@ -71,8 +74,9 @@ export function ContasPage({ dados }: { dados: Dados }) {
     return s === filtro
   })
 
-  async function alternarPagamento(c: Conta) {
-    await repo.atualizarConta(c.id, c.pago ? { pago: false, dataPagamento: null } : { pago: true, dataPagamento: hoje })
+  async function desfazerPagamento(c: Conta) {
+    if (!confirm('Desfazer o pagamento desta conta?')) return
+    await repo.atualizarConta(c.id, { pago: false, dataPagamento: null, pagoPor: null })
     await recarregar()
   }
 
@@ -90,15 +94,20 @@ export function ContasPage({ dados }: { dados: Dados }) {
           <h1>Contas a pagar</h1>
           <p className="sub">Controle de vencimentos e pagamentos</p>
         </div>
-        <button
-          className="btn primario"
-          onClick={() => {
-            setEditando(null)
-            setModalAberto(true)
-          }}
-        >
-          + Lançar conta
-        </button>
+        <div className="botoes">
+          <button className="btn" onClick={() => setRelatorio(true)}>
+            🖨 Relatório do mês
+          </button>
+          <button
+            className="btn primario"
+            onClick={() => {
+              setEditando(null)
+              setModalAberto(true)
+            }}
+          >
+            + Lançar conta
+          </button>
+        </div>
       </header>
 
       <div className="seletor-mes">
@@ -173,9 +182,13 @@ export function ContasPage({ dados }: { dados: Dados }) {
                   <td>
                     <span className={`badge ${status}`}>{rotuloStatus(c, hoje)}</span>
                     {c.pago && c.dataPagamento && <div className="sub">em {formatarData(c.dataPagamento)}</div>}
+                    {c.pago && c.pagoPor && <div className="sub pago-por">por {c.pagoPor}</div>}
                   </td>
                   <td className="acoes">
-                    <button className={`btn pequeno ${c.pago ? '' : 'sucesso'}`} onClick={() => alternarPagamento(c)}>
+                    <button
+                      className={`btn pequeno ${c.pago ? '' : 'sucesso'}`}
+                      onClick={() => (c.pago ? desfazerPagamento(c) : setPagando(c))}
+                    >
                       {c.pago ? 'Desfazer' : 'Marcar paga'}
                     </button>
                     <button
@@ -196,6 +209,30 @@ export function ContasPage({ dados }: { dados: Dados }) {
             })}
           </tbody>
         </table>
+      )}
+
+      <Modal titulo="Registrar pagamento" aberto={!!pagando} onFechar={() => setPagando(null)}>
+        {pagando && (
+          <PagamentoForm
+            key={pagando.id}
+            conta={pagando}
+            fornecedor={fornecedorPorId.get(pagando.fornecedorId)?.nome ?? '—'}
+            onSalvo={async () => {
+              await recarregar()
+              setPagando(null)
+            }}
+          />
+        )}
+      </Modal>
+
+      {relatorio && (
+        <RelatorioContas
+          mes={mes}
+          contas={contasDoMes}
+          fornecedores={fornecedores}
+          categorias={categorias}
+          onFechar={() => setRelatorio(false)}
+        />
       )}
 
       <Modal titulo={editando ? 'Editar conta' : 'Lançar conta'} aberto={modalAberto} onFechar={() => setModalAberto(false)}>
@@ -220,6 +257,57 @@ function Cartao({ rotulo, valor, qtd, classe = '' }: { rotulo: string; valor: nu
       <strong>{formatarMoeda(valor)}</strong>
       {qtd !== undefined && <span className="sub">{qtd} conta(s)</span>}
     </div>
+  )
+}
+
+function PagamentoForm({ conta, fornecedor, onSalvo }: { conta: Conta; fornecedor: string; onSalvo: () => void }) {
+  const [data, setData] = useState(hojeISO())
+  const [outraPessoa, setOutraPessoa] = useState(false)
+  const [responsavel, setResponsavel] = useState('')
+  const [erro, setErro] = useState('')
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (!data) return setErro('Informe a data do pagamento.')
+    if (outraPessoa && !responsavel.trim()) return setErro('Informe quem foi o responsável pelo pagamento.')
+    await repo.atualizarConta(conta.id, {
+      pago: true,
+      dataPagamento: data,
+      pagoPor: outraPessoa ? responsavel.trim() : null,
+    })
+    onSalvo()
+  }
+
+  return (
+    <form className="form" onSubmit={salvar}>
+      <div className="resumo-conta">
+        <strong>{fornecedor}</strong>
+        <span>
+          {formatarMoeda(conta.valor)} · vencimento {formatarData(conta.vencimento)}
+        </span>
+        {conta.descricao && <span className="sub">{conta.descricao}</span>}
+      </div>
+      <label>
+        Data do pagamento
+        <input type="date" value={data} onChange={(e) => setData(e.target.value)} autoFocus />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={outraPessoa} onChange={(e) => setOutraPessoa(e.target.checked)} />
+        Conta paga por outra pessoa
+      </label>
+      {outraPessoa && (
+        <label>
+          Responsável pelo pagamento
+          <input value={responsavel} onChange={(e) => setResponsavel(e.target.value)} placeholder="Nome de quem pagou" autoFocus />
+        </label>
+      )}
+      {erro && <p className="erro">{erro}</p>}
+      <footer className="form-rodape">
+        <button type="submit" className="btn primario">
+          Confirmar pagamento
+        </button>
+      </footer>
+    </form>
   )
 }
 
