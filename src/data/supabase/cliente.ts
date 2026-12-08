@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { fetchMonitorado } from '../sincronizacao'
 
 // Aceita a URL com ou sem "/rest/v1" no final (a biblioteca acrescenta sozinha)
 const URL = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '')
@@ -26,7 +27,7 @@ export function db() {
     cliente = createClient(URL!, CHAVE!, {
       db: { schema: SCHEMA },
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: token ? { 'x-cavadas-token': token } : {} },
+      global: { headers: token ? { 'x-cavadas-token': token } : {}, fetch: fetchMonitorado },
     })
   }
   return cliente

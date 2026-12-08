@@ -4,6 +4,7 @@ import { acesso } from './data/acesso'
 import { usandoSupabase } from './data/supabase/cliente'
 import { Modal } from './components/Modal'
 import { AlterarSenhaForm, EntrarForm } from './components/SenhaForms'
+import { IndicadorSync } from './components/IndicadorSync'
 import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
 import { ContasPage } from './pages/ContasPage'
@@ -280,7 +281,14 @@ export function App() {
           })}
         </nav>
         <div className="menu-rodape">
-          {admin && <p>{usandoSupabase ? 'Dados no banco (Supabase)' : 'Dados salvos neste navegador'}</p>}
+          {admin && (
+            <IndicadorSync
+              onSincronizar={() => {
+                dados.recarregar()
+                escala.recarregar()
+              }}
+            />
+          )}
           {admin && (
           <div className="backup">
             <button onClick={exportarDados} title="Baixar um arquivo com todos os dados">
@@ -298,26 +306,30 @@ export function App() {
             />
           </div>
           )}
-          {admin && usandoSupabase && (
-            <div className="backup">
-              <button onClick={() => setModalSenha('alterar')}>🔑 Alterar senha</button>
-            </div>
-          )}
           {admin && (
             <button className={`btn-notas ${pagina === 'anotacoes' ? 'ativo' : ''}`} onClick={() => setPagina('anotacoes')}>
               📝 Help Desk
             </button>
           )}
-          <button className={`btn-admin ${admin ? 'ativo' : ''}`} onClick={alternarAdmin}>
-            {admin ? (
-              <>
-                <span>🔓 Administração</span>
-                <small>Sair</small>
-              </>
-            ) : (
+          {admin ? (
+            <div className="btn-admin ativo">
+              <span>🔓 Administração</span>
+              <span className="admin-acoes">
+                {usandoSupabase && (
+                  <button onClick={() => setModalSenha('alterar')} title="Alterar senha" aria-label="Alterar senha">
+                    🔑
+                  </button>
+                )}
+                <button onClick={alternarAdmin} className="admin-sair">
+                  Sair
+                </button>
+              </span>
+            </div>
+          ) : (
+            <button className="btn-admin" onClick={alternarAdmin}>
               <span>🔒 Administração</span>
-            )}
-          </button>
+            </button>
+          )}
           <p className="creditos">2026 - v{__VERSAO__} - Desenvolvido por Armindo Neto</p>
         </div>
       </aside>
