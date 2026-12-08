@@ -577,3 +577,4 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .notas-lista { max-height: 240px; }
   .nota-editor { min-height: 360px; }
 }
+.creditos { margin: 10px -4px 0; font-size: 0.6rem; opacity: 0.5; text-align: center; white-space: nowrap; }

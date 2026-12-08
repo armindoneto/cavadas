@@ -318,6 +318,7 @@ export function App() {
               <span>🔒 Administração</span>
             )}
           </button>
+          <p className="creditos">2026 - v{__VERSAO__} - Desenvolvido por Armindo Neto</p>
         </div>
       </aside>
       <main className="conteudo">{renderPagina()}</main>
