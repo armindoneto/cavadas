@@ -107,6 +107,8 @@ export interface Nota {
   /** Marcada como resolvida (finalizada) */
   resolvida?: boolean
   resolvidaEm?: string | null
+  /** Fixada no topo da lista (destaque amarelo) */
+  fixada?: boolean
   criadoEm: string
   atualizadoEm: string
 }

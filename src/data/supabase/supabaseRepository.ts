@@ -12,6 +12,7 @@ import type {
 } from '../../types'
 import type { DataRepository } from '../repository'
 import { CONFIG_PADRAO } from '../localEscalaRepository'
+import { ordenarNotas } from '../localNotasRepository'
 import { db, ok } from './cliente'
 import { horasEscaladas, horasParaIntervalos } from '../../utils/escala'
 
@@ -75,6 +76,7 @@ const paraNota = (r: any): Nota => ({
   texto: r.texto,
   resolvida: !!r.resolvida,
   resolvidaEm: r.resolvida_em ?? null,
+  fixada: !!r.fixada,
   criadoEm: r.criado_em,
   atualizadoEm: r.atualizado_em,
 })
@@ -274,7 +276,7 @@ export const supabaseRepository: DataRepository = {
 
   /* ---------- Help Desk ---------- */
   async listarNotas() {
-    return (await lerTudo('notas')).map(paraNota).sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
+    return ordenarNotas((await lerTudo('notas')).map(paraNota))
   },
   async salvarNota({ id, titulo, texto }) {
     const agora = new Date().toISOString()
@@ -285,6 +287,9 @@ export const supabaseRepository: DataRepository = {
   },
   async removerNota(id) {
     ok(await db().from('notas').delete().eq('id', id))
+  },
+  async marcarNotaFixada(id, fixada) {
+    return paraNota(ok(await db().from('notas').update({ fixada }).eq('id', id).select().single()))
   },
   async marcarNotaResolvida(id, resolvida) {
     const mudancas = { resolvida, resolvida_em: resolvida ? new Date().toISOString() : null }

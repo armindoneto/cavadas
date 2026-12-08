@@ -627,3 +627,16 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-editor.resolvida .nota-titulo, .nota-editor.resolvida textarea { background: #f3fbf6; }
 .nota-editor.resolvida footer { background: var(--paga-bg); border-top-color: #b9dfc8; }
 .nota-faixa-resolvida { background: var(--paga); color: #fff; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
+
+/* Help Desk: notas fixadas */
+.btn-fixar { background: #fff4c2; border-color: #e8c84a; color: #7a5a00; }
+.btn-fixar:hover { background: #ffeb99; border-color: #d4b032; }
+.nota-item.fixada { background: #fff6c9; border-color: #e8c84a; }
+.nota-item.fixada strong { color: #6b4f00; }
+.nota-item.fixada.ativa { border-color: #c9a420; box-shadow: inset 3px 0 0 #c9a420; }
+.nota-item.fixada.resolvida strong { color: #6b4f00; }
+.nota-item.fixada .nota-check { color: var(--paga); }
+.nota-editor.fixada { border-color: #e8c84a; }
+.nota-editor.fixada .nota-titulo, .nota-editor.fixada textarea { background: #fffbe6; }
+.nota-editor.fixada footer { background: #fff6c9; border-top-color: #eedb8a; }
+.nota-faixa-fixada { background: #f2c94c; color: #4d3800; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }

@@ -84,6 +84,8 @@ export interface NotasRepository {
   removerNota(id: string): Promise<void>
   /** Marca ou desmarca a nota como resolvida */
   marcarNotaResolvida(id: string, resolvida: boolean): Promise<Nota>
+  /** Fixa ou desafixa a nota no topo da lista */
+  marcarNotaFixada(id: string, fixada: boolean): Promise<Nota>
 }
 
 export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository

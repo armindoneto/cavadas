@@ -67,6 +67,14 @@ export function AnotacoesPage() {
     setAviso(atual.resolvida ? 'Nota reaberta' : '✓ Marcada como resolvida')
   }
 
+  async function alternarFixada() {
+    if (!atual) return
+    if (alterada) await salvar()
+    await repo.marcarNotaFixada(atual.id, !atual.fixada)
+    await carregar()
+    setAviso(atual.fixada ? 'Nota desafixada' : '📌 Nota fixada no topo')
+  }
+
   async function excluir() {
     if (!atual || !confirm(`Excluir a nota "${tituloExibido(atual)}"?`)) return
     await repo.removerNota(atual.id)
@@ -115,10 +123,11 @@ export function AnotacoesPage() {
             filtradas.map((n) => (
               <button
                 key={n.id}
-                className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.resolvida ? 'resolvida' : ''}`}
+                className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.resolvida ? 'resolvida' : ''} ${n.fixada ? 'fixada' : ''}`}
                 onClick={() => abrir(n)}
               >
                 <strong>
+                  {n.fixada && <span className="nota-pino">📌 </span>}
                   {n.resolvida && <span className="nota-check">✓ </span>}
                   {tituloExibido(n)}
                 </strong>
@@ -130,7 +139,8 @@ export function AnotacoesPage() {
         </aside>
 
         {selecionada ? (
-          <div className={`nota-editor ${atual?.resolvida ? 'resolvida' : ''}`}>
+          <div className={`nota-editor ${atual?.resolvida ? 'resolvida' : ''} ${atual?.fixada ? 'fixada' : ''}`}>
+            {atual?.fixada && <div className="nota-faixa-fixada">📌 Fixada no topo</div>}
             {atual?.resolvida && (
               <div className="nota-faixa-resolvida">
                 ✓ Resolvida{atual.resolvidaEm ? ` em ${fmtData(atual.resolvidaEm)}` : ''}
@@ -157,7 +167,9 @@ export function AnotacoesPage() {
             <footer>
               <span className="sub">
                 {aviso ? (
-                  <span className={aviso.startsWith('✓') ? 'ok-salvo' : aviso === 'Nota reaberta' ? '' : 'erro'}>{aviso}</span>
+                  <span className={aviso.startsWith('✓') || aviso.startsWith('📌') ? 'ok-salvo' : aviso === 'Nota reaberta' || aviso === 'Nota desafixada' ? '' : 'erro'}>
+                    {aviso}
+                  </span>
                 ) : alterada ? (
                   'Alterações não salvas · Ctrl+S para salvar'
                 ) : atual ? (
@@ -170,6 +182,15 @@ export function AnotacoesPage() {
                 {atual && (
                   <button className="btn perigo" onClick={excluir}>
                     Excluir
+                  </button>
+                )}
+                {atual && (
+                  <button
+                    className={`btn ${atual.fixada ? '' : 'btn-fixar'}`}
+                    onClick={alternarFixada}
+                    title={atual.fixada ? 'Tirar a nota do topo' : 'Manter a nota sempre no topo da lista'}
+                  >
+                    {atual.fixada ? 'Desafixar' : '📌 Fixar'}
                   </button>
                 )}
                 {atual && (

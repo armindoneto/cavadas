@@ -4,9 +4,14 @@ import { agora, gravar, ler, novoId } from './localRepository'
 
 const CHAVE = 'cavadas:notas'
 
+/** Fixadas primeiro; depois, as alteradas mais recentemente */
+export function ordenarNotas(notas: Nota[]): Nota[] {
+  return [...notas].sort((a, b) => Number(!!b.fixada) - Number(!!a.fixada) || b.atualizadoEm.localeCompare(a.atualizadoEm))
+}
+
 export const localNotasRepository: NotasRepository = {
   async listarNotas() {
-    return ler<Nota>(CHAVE).sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
+    return ordenarNotas(ler<Nota>(CHAVE))
   },
 
   async salvarNota({ id, titulo, texto }) {
@@ -24,6 +29,15 @@ export const localNotasRepository: NotasRepository = {
     const nota = lista.find((n) => n.id === id)
     if (!nota) throw new Error('Nota não encontrada')
     const atualizada: Nota = { ...nota, resolvida, resolvidaEm: resolvida ? agora() : null }
+    gravar(CHAVE, lista.map((n) => (n.id === id ? atualizada : n)))
+    return atualizada
+  },
+
+  async marcarNotaFixada(id, fixada) {
+    const lista = ler<Nota>(CHAVE)
+    const nota = lista.find((n) => n.id === id)
+    if (!nota) throw new Error('Nota não encontrada')
+    const atualizada: Nota = { ...nota, fixada }
     gravar(CHAVE, lista.map((n) => (n.id === id ? atualizada : n)))
     return atualizada
   },
