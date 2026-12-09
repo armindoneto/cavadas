@@ -414,7 +414,7 @@ export const supabaseRepository: DataRepository = {
     const alteradas = ok(
       await db().from('notas_atualizacao').update({ texto, atualizado_em: new Date().toISOString() }).eq('id', 1).select('id'),
     ) as any[]
-    if (!alteradas.length) throw new Error('Somente o desenvolvedor pode editar as notas de atualização.')
+    if (!alteradas.length) throw new Error('Somente o desenvolvedor pode editar as Notas de Atualização.')
   },
   async removerNota(id) {
     ok(await db().from('notas').delete().eq('id', id))

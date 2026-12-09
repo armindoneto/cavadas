@@ -107,7 +107,7 @@ create policy "dev edita" on cavadas.notas_atualizacao for update
 grant select, update on cavadas.notas_atualizacao to anon, authenticated;
 grant all on cavadas.notas_atualizacao to service_role;
 
-insert into cavadas.notas_atualizacao (texto) values ($texto$v0.3.5
+insert into cavadas.notas_atualizacao (texto) values ($texto$v0.4.0
 - Contas mensais: contas que se repetem todo mês, com valor e vencimento fixos ou variáveis
 - Contas parceladas, com opção de mudar o valor das parcelas seguintes
 - Filtro por categoria do credor na lista de contas

@@ -46,7 +46,7 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 
 Botão **📝 Help Desk** no rodapé do menu (só na Administração):
 
-- **📋 Notas de atualização**: sempre no topo; texto com o que mudou em cada versão. A Administração
+- **📋 Notas de Atualização**: sempre no topo; texto com o que mudou em cada versão. A Administração
   lê; só quem entra com a senha de desenvolvedor edita.
 - **Chamados** em formato de conversa entre **Administração** e **Desenvolvedor** (o autor de cada
   mensagem é definido pelo banco, conforme a senha usada). Enter envia, Shift+Enter quebra a linha.

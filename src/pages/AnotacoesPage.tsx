@@ -88,7 +88,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
             className={`nota-item atualizacoes ${selecionada === 'atualizacoes' ? 'ativa' : ''}`}
             onClick={() => setSelecionada('atualizacoes')}
           >
-            <strong>📋 Notas de atualização</strong>
+            <strong>📋 Notas de Atualização</strong>
             <span className="nota-previa">{atualizacoes.texto.split('\n').find((l) => l.trim()) ?? 'Nenhuma nota ainda'}</span>
             {atualizacoes.atualizadoEm && <small>Atualizado em {fmtDataHora(atualizacoes.atualizadoEm)}</small>}
           </button>
@@ -410,7 +410,7 @@ function PainelAtualizacoes({
   return (
     <div className="nota-editor chat painel-atualizacoes">
       <div className="chat-topo">
-        <h2 className="chat-titulo">📋 Notas de atualização</h2>
+        <h2 className="chat-titulo">📋 Notas de Atualização</h2>
         {podeEditar && !editando && (
           <button
             className="btn pequeno"
