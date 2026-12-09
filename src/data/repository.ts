@@ -8,6 +8,9 @@ import type {
   Indisponibilidade,
   NovaIndisponibilidade,
   NovoFuncionario,
+  NovoParcelamento,
+  NovaRecorrencia,
+  Recorrencia,
   Turno,
   Conta,
   Fornecedor,
@@ -34,7 +37,26 @@ export interface FinanceiroRepository {
   listarContas(): Promise<Conta[]>
   criarConta(dados: NovaConta): Promise<Conta>
   atualizarConta(id: string, dados: Partial<Omit<Conta, 'id' | 'criadoEm'>>): Promise<Conta>
+  /** Exclui a conta. Se for de uma conta mensal, aquele mês não é recriado. */
   removerConta(id: string): Promise<void>
+
+  /* Contas mensais (recorrentes) */
+  listarRecorrencias(): Promise<Recorrencia[]>
+  criarRecorrencia(dados: NovaRecorrencia): Promise<Recorrencia>
+  /**
+   * Atualiza o modelo. Contas não pagas fora do novo período são removidas.
+   * Com aplicarDesde (YYYY-MM), as contas não pagas já criadas a partir desse mês também são atualizadas.
+   */
+  atualizarRecorrencia(id: string, dados: Partial<NovaRecorrencia>, aplicarDesde?: string): Promise<Recorrencia>
+  /** Exclui o modelo e as contas dele ainda não pagas a partir do mês informado (as demais ficam). */
+  removerRecorrencia(id: string, removerAbertasDesde: string): Promise<void>
+  /** Cria as contas mensais que faltam nos meses informados. Devolve quantas criou. */
+  gerarContasRecorrentes(meses: string[]): Promise<number>
+
+  /* Contas parceladas */
+  criarParcelamento(dados: NovoParcelamento): Promise<Conta[]>
+  /** Exclui as parcelas não pagas a partir do número informado */
+  removerParcelasDesde(parcelamentoId: string, parcela: number): Promise<void>
 }
 
 export interface EscalaRepository {

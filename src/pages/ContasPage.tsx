@@ -1,20 +1,19 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { RelatorioContas } from './RelatorioContas'
+import { ContaForm } from './ContaForm'
 import type { Conta } from '../types'
 import type { Dados } from '../data/useDados'
 import { repo } from '../data'
 import { Modal } from '../components/Modal'
-import { CategoriaSelect } from '../components/CategoriaSelect'
 import {
   deslocarMes,
   formatarData,
   formatarMoeda,
   hojeISO,
-  mascaraValor,
   mesAtual,
   nomeDoMes,
-  parseValor,
 } from '../utils/format'
+import { nomeMesCurto } from '../utils/recorrencia'
 import { DIAS_ALERTA, rotuloStatus, statusDaConta, type StatusConta } from '../utils/status'
 
 type FiltroStatus = 'todas' | StatusConta | 'pendentes'
@@ -36,7 +35,14 @@ export function ContasPage({ dados }: { dados: Dados }) {
   const [modalAberto, setModalAberto] = useState(false)
   const [pagando, setPagando] = useState<Conta | null>(null)
   const [relatorio, setRelatorio] = useState(false)
+  const [excluindo, setExcluindo] = useState<Conta | null>(null)
   const hoje = hojeISO()
+
+  // Cria as contas mensais do mês aberto, se ainda não existirem
+  const { garantirContasMensais } = dados
+  useEffect(() => {
+    garantirContasMensais([mes]).catch(() => {})
+  }, [mes, garantirContasMensais])
 
   const fornecedorPorId = useMemo(() => new Map(fornecedores.map((f) => [f.id, f])), [fornecedores])
   const categoriaPorId = useMemo(() => new Map(categorias.map((c) => [c.id, c.nome])), [categorias])
@@ -99,11 +105,14 @@ export function ContasPage({ dados }: { dados: Dados }) {
     await recarregar()
   }
 
-  async function remover(c: Conta) {
-    const nome = fornecedorPorId.get(c.fornecedorId)?.nome ?? 'conta'
-    if (!confirm(`Excluir a conta de ${nome} (${formatarMoeda(c.valor)})?`)) return
-    await repo.removerConta(c.id)
-    await recarregar()
+  async function excluir(c: Conta, seguintes = false) {
+    try {
+      if (seguintes && c.parcelamentoId && c.parcela) await repo.removerParcelasDesde(c.parcelamentoId, c.parcela)
+      else await repo.removerConta(c.id)
+    } finally {
+      setExcluindo(null)
+      await recarregar()
+    }
   }
 
   return (
@@ -215,7 +224,22 @@ export function ContasPage({ dados }: { dados: Dados }) {
                     {forn?.nome ?? '—'}
                     {forn && <div className="sub">{categoriaPorId.get(forn.categoriaId)}</div>}
                   </td>
-                  <td>{c.descricao || <span className="sub">—</span>}</td>
+                  <td>
+                    {c.descricao || (!c.recorrenciaId && !c.parcela && <span className="sub">—</span>)}
+                    <div className="marcas-conta">
+                      {c.recorrenciaId && <span className="marca-conta mensal" title="Conta mensal">🔁 Mensal</span>}
+                      {c.parcela && (
+                        <span className="marca-conta parcela">
+                          Parcela {c.parcela}/{c.totalParcelas}
+                        </span>
+                      )}
+                      {c.aConfirmar && !c.pago && (
+                        <span className="marca-conta confirmar" title="Valor e/ou vencimento estimados: edite para confirmar">
+                          A confirmar
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="num">{formatarMoeda(c.valor)}</td>
                   <td>
                     <span className={`badge ${status}`}>{rotuloStatus(c, hoje)}</span>
@@ -238,7 +262,7 @@ export function ContasPage({ dados }: { dados: Dados }) {
                     >
                       Editar
                     </button>
-                    <button className="btn pequeno perigo" onClick={() => remover(c)}>
+                    <button className="btn pequeno perigo" onClick={() => setExcluindo(c)}>
                       Excluir
                     </button>
                   </td>
@@ -279,11 +303,48 @@ export function ContasPage({ dados }: { dados: Dados }) {
           key={editando?.id ?? 'nova'}
           dados={dados}
           conta={editando}
-          onSalvo={(c) => {
+          mes={mes}
+          onSalvo={(novoMes) => {
             setModalAberto(false)
-            setMes(c.vencimento.slice(0, 7))
+            setMes(novoMes)
           }}
         />
+      </Modal>
+
+      <Modal titulo="Excluir conta" aberto={!!excluindo} onFechar={() => setExcluindo(null)}>
+        {excluindo && (
+          <div className="form">
+            <p>
+              Excluir a conta de <strong>{fornecedorPorId.get(excluindo.fornecedorId)?.nome ?? '—'}</strong> de{' '}
+              {formatarMoeda(excluindo.valor)}, com vencimento em {formatarData(excluindo.vencimento)}?
+            </p>
+            {excluindo.recorrenciaId && (
+              <p className="nota-form">
+                🔁 É uma conta mensal: só a de {nomeMesCurto(excluindo.competencia!)} será excluída e ela não será recriada. Os outros
+                meses continuam. Para encerrar de vez, use <strong>Contas mensais</strong>.
+              </p>
+            )}
+            <footer className="form-rodape botoes">
+              <button className="btn" onClick={() => setExcluindo(null)}>
+                Cancelar
+              </button>
+              {excluindo.parcela && excluindo.parcela < (excluindo.totalParcelas ?? 0) ? (
+                <>
+                  <button className="btn perigo" onClick={() => excluir(excluindo)}>
+                    Só esta parcela ({excluindo.parcela}/{excluindo.totalParcelas})
+                  </button>
+                  <button className="btn perigo" onClick={() => excluir(excluindo, true)}>
+                    Esta e as seguintes não pagas
+                  </button>
+                </>
+              ) : (
+                <button className="btn perigo" onClick={() => excluir(excluindo)}>
+                  Excluir
+                </button>
+              )}
+            </footer>
+          </div>
+        )}
       </Modal>
     </section>
   )
@@ -344,108 +405,6 @@ function PagamentoForm({ conta, fornecedor, onSalvo }: { conta: Conta; fornecedo
       <footer className="form-rodape">
         <button type="submit" className="btn primario">
           Confirmar pagamento
-        </button>
-      </footer>
-    </form>
-  )
-}
-
-const NOVO_FORNECEDOR = '__novo__'
-
-function ContaForm({ dados, conta, onSalvo }: { dados: Dados; conta: Conta | null; onSalvo: (c: Conta) => void }) {
-  const [vencimento, setVencimento] = useState(conta?.vencimento ?? hojeISO())
-  const [valor, setValor] = useState(conta ? mascaraValor(conta.valor.toFixed(2)) : '')
-  const [fornecedorId, setFornecedorId] = useState(conta?.fornecedorId ?? '')
-  const [descricao, setDescricao] = useState(conta?.descricao ?? '')
-  const [erro, setErro] = useState('')
-
-  // Cadastro rápido de credor dentro do lançamento
-  const [novoForn, setNovoForn] = useState(false)
-  const [nomeForn, setNomeForn] = useState('')
-  const [categoriaForn, setCategoriaForn] = useState('')
-
-  async function salvar(e: FormEvent) {
-    e.preventDefault()
-    setErro('')
-    const v = parseValor(valor)
-    if (!vencimento) return setErro('Informe a data de vencimento.')
-    if (!Number.isFinite(v) || v <= 0) return setErro('Informe um valor maior que zero.')
-
-    let fid = fornecedorId
-    if (novoForn) {
-      if (!nomeForn.trim() || !categoriaForn) return setErro('Informe nome e categoria do novo credor.')
-      fid = (await repo.criarFornecedor({ nome: nomeForn, categoriaId: categoriaForn })).id
-    }
-    if (!fid) return setErro('Selecione o credor.')
-
-    const payload = { vencimento, valor: v, fornecedorId: fid, descricao: descricao.trim() || undefined }
-    const salvo = conta ? await repo.atualizarConta(conta.id, payload) : await repo.criarConta(payload)
-    await dados.recarregar()
-    onSalvo(salvo)
-  }
-
-  return (
-    <form className="form" onSubmit={salvar}>
-      <div className="grade-2">
-        <label>
-          Vencimento
-          <input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
-        </label>
-        <label>
-          Valor (R$)
-          <input
-            inputMode="decimal"
-            placeholder="0,00"
-            value={valor}
-            onChange={(e) => setValor(mascaraValor(e.target.value))}
-            autoFocus
-            required
-          />
-        </label>
-      </div>
-
-      <label>
-        Credor
-        {novoForn ? (
-          <div className="sub-form">
-            <input placeholder="Nome do novo credor" value={nomeForn} onChange={(e) => setNomeForn(e.target.value)} />
-            <CategoriaSelect
-              categorias={dados.categorias}
-              valor={categoriaForn}
-              onChange={setCategoriaForn}
-              onCategoriaCriada={dados.recarregar}
-            />
-            <button type="button" className="btn link" onClick={() => setNovoForn(false)}>
-              Escolher credor existente
-            </button>
-          </div>
-        ) : (
-          <select
-            value={fornecedorId}
-            onChange={(e) => (e.target.value === NOVO_FORNECEDOR ? setNovoForn(true) : setFornecedorId(e.target.value))}
-          >
-            <option value="" disabled>
-              Selecione o credor
-            </option>
-            {dados.fornecedores.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nome}
-              </option>
-            ))}
-            <option value={NOVO_FORNECEDOR}>+ Cadastrar novo credor…</option>
-          </select>
-        )}
-      </label>
-
-      <label>
-        Descrição <span className="sub">(opcional)</span>
-        <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: NF 1234, boleto 2/3" />
-      </label>
-
-      {erro && <p className="erro">{erro}</p>}
-      <footer className="form-rodape">
-        <button type="submit" className="btn primario">
-          Salvar
         </button>
       </footer>
     </form>

@@ -8,6 +8,12 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
   - É possível criar uma **nova categoria na hora** do cadastro (opção "+ Nova categoria…").
 - **Contas a pagar**: lançamento com data de vencimento, valor, credor e descrição opcional.
   - Também é possível cadastrar um credor novo direto no lançamento da conta.
+  - Tipos de lançamento: **Única**, **Parcelada** (valor e quantidade de parcelas, uma por mês) e
+    **Todo mês** (conta mensal).
+- **Contas mensais**: modelos de contas que se repetem. A conta de cada mês é criada sozinha ao abrir
+  o mês. Valor e/ou vencimento podem ser fixos ou variáveis; os variáveis entram com valor estimado
+  (último confirmado) e marcados como **A confirmar** até serem editados. Excluir a conta de um mês
+  não a recria; para parar de vez, **Encerrar** o modelo.
   - Listagem **filtrada por mês**, com resumo (total, pago pela padaria, pago por outras pessoas,
     a pagar, vencendo, atrasado).
   - Aviso visual por situação: **paga** (verde), **vence em até 7 dias** (amarelo), **atrasada** (vermelho).

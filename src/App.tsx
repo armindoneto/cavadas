@@ -9,6 +9,7 @@ import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
 import { ContasPage } from './pages/ContasPage'
 import { FornecedoresPage } from './pages/FornecedoresPage'
+import { ContasMensaisPage } from './pages/ContasMensaisPage'
 import { EscalaDiaPage } from './pages/escala/EscalaDiaPage'
 import { CoberturaSemanaPage } from './pages/escala/CoberturaSemanaPage'
 import { FuncionariosPage } from './pages/escala/FuncionariosPage'
@@ -18,11 +19,12 @@ import { FuncionamentoPage } from './pages/escala/FuncionamentoPage'
 import { AnotacoesPage } from './pages/AnotacoesPage'
 import { statusDaConta } from './utils/status'
 import { coberturaDoDia } from './utils/escala'
-import { hojeISO } from './utils/format'
+import { deslocarMes, hojeISO, mesAtual } from './utils/format'
 
 type Pagina =
   | 'contas'
   | 'fornecedores'
+  | 'contas-mensais'
   | 'escala-dia'
   | 'escala-mensal'
   | 'escala-semana'
@@ -80,6 +82,14 @@ export function App() {
     recarregarEscala()
   }, [admin, verificandoAcesso, recarregarDados, recarregarEscala])
 
+  // Contas mensais do mês atual e do próximo (para os avisos de vencimento ficarem certos)
+  const { garantirContasMensais } = dados
+  useEffect(() => {
+    if (!admin || verificandoAcesso) return
+    const mes = mesAtual()
+    garantirContasMensais([mes, deslocarMes(mes, 1)]).catch(() => {})
+  }, [admin, verificandoAcesso, garantirContasMensais])
+
   // Ao voltar para a aba, busca de novo os dados (podem ter mudado em outra aba ou aparelho)
   useAoVoltar(() => {
     recarregarDados()
@@ -131,6 +141,7 @@ export function App() {
       icone: '💰',
       itens: [
         { id: 'contas', rotulo: 'Contas', alerta: alertasContas },
+        { id: 'contas-mensais', rotulo: 'Contas mensais' },
         { id: 'fornecedores', rotulo: 'Credores' },
       ],
     },
@@ -187,6 +198,8 @@ export function App() {
     switch (pagina) {
       case 'contas':
         return <ContasPage dados={dados} />
+      case 'contas-mensais':
+        return <ContasMensaisPage dados={dados} />
       case 'fornecedores':
         return <FornecedoresPage dados={dados} />
       case 'escala-dia':

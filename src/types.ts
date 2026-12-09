@@ -24,12 +24,53 @@ export interface Conta {
   dataPagamento?: string | null
   /** Preenchido quando a conta foi paga por outra pessoa */
   pagoPor?: string | null
+  /** Conta mensal: modelo que gerou esta conta e o mês a que ela se refere (YYYY-MM) */
+  recorrenciaId?: string | null
+  competencia?: string | null
+  /** Valor e/ou vencimento estimados (conta mensal variável), aguardando confirmação */
+  aConfirmar?: boolean
+  /** Conta parcelada: grupo, número desta parcela e total de parcelas */
+  parcelamentoId?: string | null
+  parcela?: number | null
+  totalParcelas?: number | null
   criadoEm: string
+}
+
+/** Modelo de conta que se repete todo mês */
+export interface Recorrencia {
+  id: string
+  fornecedorId: string
+  descricao?: string
+  /** Valor fixo, ou valor aproximado quando valorVariavel */
+  valor: number
+  valorVariavel: boolean
+  /** Dia do vencimento (1–31; meses mais curtos usam o último dia) */
+  diaVencimento: number
+  vencimentoVariavel: boolean
+  /** Primeiro mês (YYYY-MM) */
+  inicio: string
+  /** Último mês (YYYY-MM); vazio = sem fim */
+  fim?: string | null
+  /** Meses em que a conta foi excluída e não deve ser recriada */
+  mesesPulados: string[]
+  criadoEm: string
+}
+
+export type NovaRecorrencia = Omit<Recorrencia, 'id' | 'criadoEm' | 'mesesPulados'>
+
+export interface NovoParcelamento {
+  fornecedorId: string
+  descricao?: string
+  valorParcela: number
+  totalParcelas: number
+  /** Vencimento da 1ª parcela (YYYY-MM-DD); as demais vencem no mesmo dia dos meses seguintes */
+  primeiroVencimento: string
 }
 
 export type NovaCategoria = Pick<Categoria, 'nome'>
 export type NovoFornecedor = Pick<Fornecedor, 'nome' | 'categoriaId'>
-export type NovaConta = Pick<Conta, 'fornecedorId' | 'valor' | 'vencimento' | 'descricao'>
+export type NovaConta = Pick<Conta, 'fornecedorId' | 'valor' | 'vencimento' | 'descricao'> &
+  Partial<Pick<Conta, 'recorrenciaId' | 'competencia' | 'aConfirmar' | 'parcelamentoId' | 'parcela' | 'totalParcelas'>>
 
 /* ---------- Escala ---------- */
 

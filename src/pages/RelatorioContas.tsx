@@ -130,7 +130,20 @@ export function RelatorioContas({ mes, contas, categoria, fornecedores, categori
                       {f?.nome ?? '—'}
                       {f && <small>{cat.get(f.categoriaId)}</small>}
                     </td>
-                    <td>{c.descricao || '—'}</td>
+                    <td>
+                      {c.descricao || (!c.parcela && !c.recorrenciaId ? '—' : '')}
+                      {(c.parcela || c.recorrenciaId || (c.aConfirmar && !c.pago)) && (
+                        <small>
+                          {[
+                            c.parcela && `Parcela ${c.parcela}/${c.totalParcelas}`,
+                            c.recorrenciaId && 'Mensal',
+                            c.aConfirmar && !c.pago && 'valor estimado',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                      )}
+                    </td>
                     <td className="num">{formatarMoeda(c.valor)}</td>
                     <td>
                       <span className={`rel-status ${s === 'proxima' ? 'aberta' : s}`}>{ROTULO[s]}</span>

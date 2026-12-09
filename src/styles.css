@@ -647,3 +647,15 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .filtro-categoria { width: auto; min-width: 200px; padding: 6px 10px; font-size: 0.88rem; }
 .filtro-categoria.ativo { border-color: var(--marca); background: #f6e9dd; font-weight: 600; }
 .rel-cabecalho .rel-categoria { font-size: 10pt; color: #6b5e53; }
+
+/* Contas mensais e parceladas */
+.marcas-conta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.marcas-conta:empty { display: none; }
+.marca-conta { font-size: 0.7rem; font-weight: 600; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.marca-conta.mensal { background: #e8e1f3; color: #5b3f8a; }
+.marca-conta.parcela { background: #e2ecf5; color: #2d5c86; }
+.marca-conta.confirmar { background: #fff; color: #9a6500; border: 1px dashed #d19a2a; }
+.nota-form { margin: 0; font-size: 0.85rem; color: var(--texto-suave); background: #fbf9f6; border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; }
+.nota-form.a-confirmar { color: #7a5200; background: #fff6dc; border-color: #ecd28c; }
+.pequeno-link { font-size: 0.8rem; align-self: flex-start; }
+.modal:has(.segmentado) { max-width: 520px; }

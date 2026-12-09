@@ -8,10 +8,13 @@ import type {
   HorarioEspecial,
   Indisponibilidade,
   Nota,
+  Recorrencia,
   Turno,
 } from '../../types'
 import type { DataRepository } from '../repository'
 import { CONFIG_PADRAO } from '../localEscalaRepository'
+import { mudancasNaConta } from '../localRepository'
+import { contasAGerar, montarParcelas, recorrenciaCobre } from '../../utils/recorrencia'
 import { ordenarNotas } from '../localNotasRepository'
 import { db, ok } from './cliente'
 import { horasEscaladas, horasParaIntervalos } from '../../utils/escala'
@@ -34,6 +37,25 @@ const paraConta = (r: any): Conta => ({
   pago: r.pago,
   dataPagamento: r.data_pagamento,
   pagoPor: r.pago_por,
+  recorrenciaId: r.recorrencia_id,
+  competencia: r.competencia,
+  aConfirmar: !!r.a_confirmar,
+  parcelamentoId: r.parcelamento_id,
+  parcela: r.parcela,
+  totalParcelas: r.total_parcelas,
+  criadoEm: r.criado_em,
+})
+const paraRecorrencia = (r: any): Recorrencia => ({
+  id: r.id,
+  fornecedorId: r.credor_id,
+  descricao: semVazio(r.descricao),
+  valor: Number(r.valor),
+  valorVariavel: r.valor_variavel,
+  diaVencimento: r.dia_vencimento,
+  vencimentoVariavel: r.vencimento_variavel,
+  inicio: r.inicio,
+  fim: r.fim,
+  mesesPulados: r.meses_pulados ?? [],
   criadoEm: r.criado_em,
 })
 const paraFuncionario = (r: any): Funcionario => ({
@@ -92,6 +114,23 @@ const linhas = {
       pago: c.pago,
       data_pagamento: c.dataPagamento,
       pago_por: c.pagoPor,
+      recorrencia_id: c.recorrenciaId,
+      competencia: c.competencia,
+      a_confirmar: c.aConfirmar,
+      parcelamento_id: c.parcelamentoId,
+      parcela: c.parcela,
+      total_parcelas: c.totalParcelas,
+    }),
+  recorrencia: (r: Partial<Recorrencia>) =>
+    limpar({
+      credor_id: r.fornecedorId,
+      descricao: r.descricao === undefined ? undefined : r.descricao?.trim() || null,
+      valor: r.valor,
+      valor_variavel: r.valorVariavel,
+      dia_vencimento: r.diaVencimento,
+      vencimento_variavel: r.vencimentoVariavel,
+      inicio: r.inicio,
+      fim: r.fim === undefined ? undefined : r.fim || null,
     }),
   funcionario: (f: Partial<Funcionario>) =>
     limpar({ id: f.id, nome: f.nome, cargo: f.cargo === undefined ? undefined : f.cargo || null, ativo: f.ativo }),
@@ -124,11 +163,12 @@ function limpar<T extends Record<string, unknown>>(o: T): Partial<T> {
 }
 
 /** Lê todas as linhas de uma tabela, em páginas (a API devolve no máximo 1000 por vez). */
-async function lerTudo(tabela: string, ordem?: string): Promise<any[]> {
+async function lerTudo(tabela: string, ordem?: string, filtro?: (q: any) => any): Promise<any[]> {
   const pagina = 1000
   const todas: any[] = []
   for (let de = 0; ; de += pagina) {
     let q = db().from(tabela).select('*').range(de, de + pagina - 1)
+    if (filtro) q = filtro(q)
     if (ordem) q = q.order(ordem)
     q = q.order('id')
     const dados = ok(await q) as any[]
@@ -198,7 +238,66 @@ export const supabaseRepository: DataRepository = {
     return paraConta(ok(await db().from('contas').update(linhas.conta(dados)).eq('id', id).select().single()))
   },
   async removerConta(id) {
+    const conta = ok(await db().from('contas').select('recorrencia_id, competencia').eq('id', id).maybeSingle()) as any
+    if (conta?.recorrencia_id && conta.competencia) {
+      // Lembra o mês para não recriar a conta mensal (relê e grava só este campo)
+      const rec = ok(await db().from('recorrencias').select('meses_pulados').eq('id', conta.recorrencia_id).maybeSingle()) as any
+      if (rec) {
+        const pulados = [...new Set([...(rec.meses_pulados ?? []), conta.competencia])]
+        ok(await db().from('recorrencias').update({ meses_pulados: pulados }).eq('id', conta.recorrencia_id))
+      }
+    }
     ok(await db().from('contas').delete().eq('id', id))
+  },
+
+  /* ---------- Contas mensais ---------- */
+  async listarRecorrencias() {
+    return (await lerTudo('recorrencias')).map(paraRecorrencia)
+  },
+  async criarRecorrencia(dados) {
+    return paraRecorrencia(ok(await db().from('recorrencias').insert(linhas.recorrencia(dados)).select().single()))
+  },
+  async atualizarRecorrencia(id, dados, aplicarDesde) {
+    const r = paraRecorrencia(ok(await db().from('recorrencias').update(linhas.recorrencia(dados)).eq('id', id).select().single()))
+    const abertas = (ok(await db().from('contas').select('*').eq('recorrencia_id', id).eq('pago', false)) as any[]).map(paraConta)
+    for (const c of abertas) {
+      if (!recorrenciaCobre({ ...r, mesesPulados: [] }, c.competencia!)) {
+        ok(await db().from('contas').delete().eq('id', c.id)) // fora do novo período
+      } else if (aplicarDesde && c.competencia! >= aplicarDesde) {
+        ok(await db().from('contas').update(linhas.conta(mudancasNaConta(r, c))).eq('id', c.id))
+      }
+    }
+    return r
+  },
+  async removerRecorrencia(id, removerAbertasDesde) {
+    ok(await db().from('contas').delete().eq('recorrencia_id', id).eq('pago', false).gte('competencia', removerAbertasDesde))
+    ok(await db().from('recorrencias').delete().eq('id', id)) // as contas que ficam perdem o vínculo (on delete set null)
+  },
+  async gerarContasRecorrentes(meses) {
+    const [recs, geradas] = await Promise.all([
+      lerTudo('recorrencias'),
+      lerTudo('contas', undefined, (q) => q.not('recorrencia_id', 'is', null)),
+    ])
+    const novas = contasAGerar(recs.map(paraRecorrencia), geradas.map(paraConta), meses)
+    if (!novas.length) return 0
+    // Se outra aba criou a mesma conta ao mesmo tempo, a do banco prevalece
+    const criadas = ok(
+      await db()
+        .from('contas')
+        .upsert(novas.map((n) => linhas.conta({ ...n, pago: false })), { onConflict: 'recorrencia_id,competencia', ignoreDuplicates: true })
+        .select('id'),
+    ) as any[]
+    return criadas.length
+  },
+
+  /* ---------- Parcelamentos ---------- */
+  async criarParcelamento(dados) {
+    const parcelas = montarParcelas({ ...dados, descricao: dados.descricao?.trim() || undefined }, crypto.randomUUID())
+    const linhasNovas = parcelas.map((p) => linhas.conta({ ...p, descricao: p.descricao || '', pago: false }))
+    return (ok(await db().from('contas').insert(linhasNovas).select()) as any[]).map(paraConta)
+  },
+  async removerParcelasDesde(parcelamentoId, parcela) {
+    ok(await db().from('contas').delete().eq('parcelamento_id', parcelamentoId).eq('pago', false).gte('parcela', parcela))
   },
 
   /* ---------- Funcionários ---------- */
