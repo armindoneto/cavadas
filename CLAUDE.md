@@ -23,3 +23,6 @@ schema `cavadas`). Veja o README para a estrutura e a configuração.
 - Toda operação deve gravar só o que mudou (registro a registro, campos alterados), para não
   sobrescrever alterações feitas em outra aba ou aparelho. Evite "salvar o estado inteiro".
 - Nomes internos `fornecedor*` correspondem a **credores** no banco e na interface.
+- O Supabase usa `pg_safeupdate` nas chamadas pela API: todo `UPDATE`/`DELETE` (em funções SQL
+  e no supabase-js) precisa de `WHERE`/filtro, mesmo em tabelas de uma linha só (`where id = 1`).
+  O Postgres local de testes não tem essa extensão, então confira isso no código.
