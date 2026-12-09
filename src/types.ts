@@ -165,5 +165,13 @@ export interface NotaMensagem {
   id: string
   notaId: string
   texto: string
+  /** Quem enviou: Administração ou Desenvolvedor (definido pelo banco, conforme a senha usada) */
+  autor: 'admin' | 'dev'
   criadoEm: string
+}
+
+/** Texto das notas de atualização (só o desenvolvedor edita) */
+export interface NotasAtualizacao {
+  texto: string
+  atualizadoEm: string | null
 }

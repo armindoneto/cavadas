@@ -692,3 +692,24 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .chat-dica { margin: 0; padding: 0 14px 8px; font-size: 0.7rem; color: var(--texto-suave); background: var(--superficie); }
 .novo-chamado-texto { flex: 1; border: 0; resize: none; padding: 14px 18px; font: inherit; line-height: 1.55; outline: none; }
 .nota-editor.fixada .chat-envio textarea, .nota-editor.resolvida .chat-envio textarea { background: #fff; }
+
+/* Help Desk: autores e notas de atualização */
+.chat-autor { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; color: var(--texto-suave); }
+.chat-autor.minha { align-self: flex-end; }
+.chat-autor.outra { align-self: flex-start; }
+.chat-autor.dev { color: #2d5c86; }
+.chat-autor.admin { color: var(--marca); }
+.chat-msg.outra { justify-content: flex-start; }
+.chat-msg.outra .chat-excluir { order: 1; }
+.chat-msg.dev .chat-balao { background: #e2ecf5; border-color: #b9cfe3; }
+.chat-msg.dev .chat-hora { color: #4a6f90; }
+.chat-msg.outra .chat-balao { border-radius: 14px 14px 14px 4px; }
+.nota-item.atualizacoes { background: #eef3f8; border-color: #b9cfe3; }
+.nota-item.atualizacoes strong { color: #23496b; }
+.nota-item.atualizacoes.ativa { border-color: #2d5c86; box-shadow: inset 3px 0 0 #2d5c86; }
+.atualizacoes-corpo { background: var(--superficie) !important; }
+.atualizacoes-texto h3 { font-size: 1rem; color: #23496b; margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #dbe6f0; }
+.atualizacoes-texto h3:first-child { margin-top: 0; }
+.atualizacoes-texto ul { margin: 0 0 4px; padding-left: 20px; }
+.atualizacoes-texto li { margin: 2px 0; line-height: 1.45; }
+.atualizacoes-texto p { margin: 4px 0; }

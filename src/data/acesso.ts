@@ -6,12 +6,15 @@ import { db, definirTokenAdmin, ok, tokenAdmin, usandoSupabase } from './supabas
  *   um código de sessão que acompanha cada pedido.
  * - Modo local: sem senha (apenas para testes).
  */
+/** Com qual senha se entrou: Administração ou desenvolvedor */
+export type Perfil = 'admin' | 'dev'
+
 export interface Acesso {
   exigeSenha: boolean
-  /** A sessão salva ainda é válida? */
-  verificar(): Promise<boolean>
-  /** Devolve false se a senha estiver errada */
-  entrar(senha: string): Promise<boolean>
+  /** Perfil da sessão salva, se ainda for válida */
+  verificar(): Promise<Perfil | null>
+  /** Devolve o perfil, ou null se a senha estiver errada */
+  entrar(senha: string): Promise<Perfil | null>
   sair(): Promise<void>
   alterarSenha(atual: string, nova: string): Promise<void>
 }
@@ -20,12 +23,13 @@ const CHAVE_PERFIL = 'cavadas:perfil'
 
 const acessoLocal: Acesso = {
   exigeSenha: false,
+  // Modo local (testes): entra com acesso completo, como desenvolvedor
   async verificar() {
-    return localStorage.getItem(CHAVE_PERFIL) === 'admin'
+    return localStorage.getItem(CHAVE_PERFIL) === 'admin' ? 'dev' : null
   },
   async entrar() {
     localStorage.setItem(CHAVE_PERFIL, 'admin')
-    return true
+    return 'dev'
   },
   async sair() {
     localStorage.setItem(CHAVE_PERFIL, 'usuario')
@@ -38,16 +42,16 @@ const acessoLocal: Acesso = {
 const acessoSupabase: Acesso = {
   exigeSenha: true,
   async verificar() {
-    if (!tokenAdmin()) return false
-    const valido = ok<boolean>(await db().rpc('e_admin'))
-    if (!valido) definirTokenAdmin(null)
-    return valido
+    if (!tokenAdmin()) return null
+    const perfil = ok<Perfil | null>(await db().rpc('perfil_atual'))
+    if (!perfil) definirTokenAdmin(null)
+    return perfil
   },
   async entrar(senha) {
     const token = ok<string | null>(await db().rpc('entrar', { senha }))
-    if (!token) return false
+    if (!token) return null
     definirTokenAdmin(token)
-    return true
+    return ok<Perfil | null>(await db().rpc('perfil_atual'))
   },
   async sair() {
     try {

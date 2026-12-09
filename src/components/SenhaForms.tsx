@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { acesso } from '../data/acesso'
+import { acesso, type Perfil } from '../data/acesso'
 
-export function EntrarForm({ onEntrou }: { onEntrou: () => void }) {
+export function EntrarForm({ onEntrou }: { onEntrou: (perfil: Perfil) => void }) {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -12,7 +12,8 @@ export function EntrarForm({ onEntrou }: { onEntrou: () => void }) {
     setEnviando(true)
     setErro('')
     try {
-      if (await acesso.entrar(senha)) onEntrou()
+      const perfil = await acesso.entrar(senha)
+      if (perfil) onEntrou(perfil)
       else {
         setErro('Senha incorreta.')
         setSenha('')

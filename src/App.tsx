@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { acesso } from './data/acesso'
+import { acesso, type Perfil } from './data/acesso'
 import { usandoSupabase } from './data/supabase/cliente'
 import { Modal } from './components/Modal'
 import { AlterarSenhaForm, EntrarForm } from './components/SenhaForms'
@@ -55,7 +55,9 @@ export function App() {
   const dados = useDados()
   const escala = useEscala()
   // Administração: com Supabase exige a senha guardada no banco; no modo local, basta clicar
-  const [admin, setAdmin] = useState(false)
+  // Perfil de quem entrou (Administração ou desenvolvedor); null = sem senha
+  const [perfil, setPerfil] = useState<Perfil | null>(null)
+  const admin = perfil !== null
   const [verificandoAcesso, setVerificandoAcesso] = useState(true)
   const [modalSenha, setModalSenha] = useState<'entrar' | 'alterar' | null>(null)
   const [paginaSalva, setPagina] = useState<Pagina>(() => (localStorage.getItem(CHAVE_PAGINA) as Pagina) || 'contas')
@@ -68,8 +70,8 @@ export function App() {
   useEffect(() => {
     acesso
       .verificar()
-      .then(setAdmin)
-      .catch(() => setAdmin(false))
+      .then(setPerfil)
+      .catch(() => setPerfil(null))
       .finally(() => setVerificandoAcesso(false))
   }, [])
 
@@ -106,20 +108,23 @@ export function App() {
     return () => window.removeEventListener('unhandledrejection', aoFalhar)
   }, [])
 
-  function entrouNaAdministracao() {
+  function entrouNaAdministracao(p: Perfil) {
     setModalSenha(null)
-    setAdmin(true)
+    setPerfil(p)
     setAbertos((s) => new Set([...s, 'escala']))
   }
 
   async function alternarAdmin() {
     if (admin) {
       await acesso.sair()
-      setAdmin(false)
+      setPerfil(null)
       return
     }
     if (acesso.exigeSenha) setModalSenha('entrar')
-    else if (await acesso.entrar('')) entrouNaAdministracao()
+    else {
+      const p = await acesso.entrar('')
+      if (p) entrouNaAdministracao(p)
+    }
   }
 
   const alertasContas = dados.contas.filter((c) => {
@@ -241,7 +246,7 @@ export function App() {
       case 'funcionamento':
         return <FuncionamentoPage escala={escala} voltar={() => setPagina('escala-dia')} />
       case 'anotacoes':
-        return <AnotacoesPage />
+        return <AnotacoesPage perfil={perfil ?? 'admin'} />
     }
   }
 
@@ -296,7 +301,9 @@ export function App() {
           )}
           {admin ? (
             <div className="btn-admin ativo">
-              <span>🔓 Administração</span>
+              <span title={perfil === 'dev' ? 'Entrou com a senha de desenvolvedor' : undefined}>
+                🔓 {perfil === 'dev' ? 'Desenvolvedor' : 'Administração'}
+              </span>
               <span className="admin-acoes">
                 {usandoSupabase && (
                   <button onClick={() => setModalSenha('alterar')} title="Alterar senha" aria-label="Alterar senha">

@@ -1,5 +1,6 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { Nota, NotaMensagem } from '../types'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement } from 'react'
+import type { Nota, NotaMensagem, NotasAtualizacao } from '../types'
+import type { Perfil } from '../data/acesso'
 import { repo } from '../data'
 import { useAoVoltar } from '../data/useAoVoltar'
 
@@ -16,19 +17,23 @@ const fmtDia = (iso: string) => {
   return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
 }
 
-/** Help Desk: chamados, cada um com uma conversa. */
-export function AnotacoesPage() {
+const NOME_AUTOR = { admin: 'Administração', dev: 'Desenvolvedor' }
+
+/** Help Desk: notas de atualização (topo) e chamados, cada um com uma conversa. */
+export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
   const [notas, setNotas] = useState<Nota[]>([])
   const [mensagens, setMensagens] = useState<NotaMensagem[]>([])
-  const [selecionada, setSelecionada] = useState<string | 'novo' | null>(null)
+  const [atualizacoes, setAtualizacoes] = useState<NotasAtualizacao>({ texto: '', atualizadoEm: null })
+  const [selecionada, setSelecionada] = useState<string | 'novo' | 'atualizacoes' | null>(null)
   const [busca, setBusca] = useState('')
   // Rascunho da mensagem de cada chamado (não se perde ao trocar de chamado)
   const [rascunhos, setRascunhos] = useState<Record<string, string>>({})
 
   const carregar = useCallback(async () => {
-    const [n, m] = await Promise.all([repo.listarNotas(), repo.listarMensagens()])
+    const [n, m, a] = await Promise.all([repo.listarNotas(), repo.listarMensagens(), repo.obterNotasAtualizacao()])
     setNotas(n)
     setMensagens(m)
+    setAtualizacoes(a)
   }, [])
   useEffect(() => {
     carregar()
@@ -79,6 +84,14 @@ export function AnotacoesPage() {
       <div className="notas">
         <aside className="notas-lista">
           <input placeholder="Buscar nos chamados…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <button
+            className={`nota-item atualizacoes ${selecionada === 'atualizacoes' ? 'ativa' : ''}`}
+            onClick={() => setSelecionada('atualizacoes')}
+          >
+            <strong>📋 Notas de atualização</strong>
+            <span className="nota-previa">{atualizacoes.texto.split('\n').find((l) => l.trim()) ?? 'Nenhuma nota ainda'}</span>
+            {atualizacoes.atualizadoEm && <small>Atualizado em {fmtDataHora(atualizacoes.atualizadoEm)}</small>}
+          </button>
           {filtradas.length === 0 ? (
             <p className="sub notas-vazio">{notas.length ? 'Nenhum chamado encontrado.' : 'Nenhum chamado ainda.'}</p>
           ) : (
@@ -107,7 +120,13 @@ export function AnotacoesPage() {
           )}
         </aside>
 
-        {selecionada === 'novo' ? (
+        {selecionada === 'atualizacoes' ? (
+          <PainelAtualizacoes
+            atualizacoes={atualizacoes}
+            podeEditar={perfil === 'dev'}
+            recarregar={carregar}
+          />
+        ) : selecionada === 'novo' ? (
           <NovoChamado
             onCriado={async (id) => {
               await carregar()
@@ -118,6 +137,7 @@ export function AnotacoesPage() {
           <Conversa
             key={atual.id}
             nota={atual}
+            perfil={perfil}
             mensagens={porChamado.get(atual.id) ?? []}
             rascunho={rascunhos[atual.id] ?? ''}
             setRascunho={(t) => setRascunhos((r) => ({ ...r, [atual.id]: t }))}
@@ -183,6 +203,7 @@ function NovoChamado({ onCriado }: { onCriado: (id: string) => void }) {
 
 interface ConversaProps {
   nota: Nota
+  perfil: Perfil
   mensagens: NotaMensagem[]
   rascunho: string
   setRascunho: (t: string) => void
@@ -190,7 +211,7 @@ interface ConversaProps {
   onExcluido: () => void
 }
 
-function Conversa({ nota, mensagens, rascunho, setRascunho, recarregar, onExcluido }: ConversaProps) {
+function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, onExcluido }: ConversaProps) {
   const [editandoTitulo, setEditandoTitulo] = useState(false)
   const [titulo, setTitulo] = useState(nota.titulo)
   const [enviando, setEnviando] = useState(false)
@@ -213,7 +234,7 @@ function Conversa({ nota, mensagens, rascunho, setRascunho, recarregar, onExclui
     if (!rascunho.trim() || enviando) return
     setEnviando(true)
     try {
-      await repo.enviarMensagem(nota.id, rascunho)
+      await repo.enviarMensagem(nota.id, rascunho, perfil)
       setRascunho('')
       await recarregar()
     } finally {
@@ -294,18 +315,27 @@ function Conversa({ nota, mensagens, rascunho, setRascunho, recarregar, onExclui
       <div className="chat-mensagens">
         <p className="chat-aberto">Chamado aberto em {fmtDataHora(nota.criadoEm)}</p>
         {mensagens.map((m, i) => {
-          const novoDia = i === 0 || new Date(mensagens[i - 1].criadoEm).toDateString() !== new Date(m.criadoEm).toDateString()
+          const anterior = mensagens[i - 1]
+          const novoDia = !anterior || new Date(anterior.criadoEm).toDateString() !== new Date(m.criadoEm).toDateString()
+          const minha = m.autor === perfil
+          // Cada um exclui as próprias mensagens; o desenvolvedor pode excluir qualquer uma
+          const podeExcluir = minha || perfil === 'dev'
           return (
             <Fragment key={m.id}>
               {novoDia && <div className="chat-dia">{fmtDia(m.criadoEm)}</div>}
-              <div className="chat-msg">
+              {(novoDia || anterior.autor !== m.autor) && (
+                <div className={`chat-autor ${minha ? 'minha' : 'outra'} ${m.autor}`}>{NOME_AUTOR[m.autor]}</div>
+              )}
+              <div className={`chat-msg ${minha ? 'minha' : 'outra'} ${m.autor}`}>
                 <div className="chat-balao">
                   <p>{m.texto}</p>
                   <span className="chat-hora">{fmtHora(m.criadoEm)}</span>
                 </div>
-                <button className="chat-excluir" onClick={() => excluirMensagem(m)} title="Excluir mensagem" aria-label="Excluir mensagem">
-                  ×
-                </button>
+                {podeExcluir && (
+                  <button className="chat-excluir" onClick={() => excluirMensagem(m)} title="Excluir mensagem" aria-label="Excluir mensagem">
+                    ×
+                  </button>
+                )}
               </div>
             </Fragment>
           )
@@ -327,6 +357,97 @@ function Conversa({ nota, mensagens, rascunho, setRascunho, recarregar, onExclui
         </button>
       </div>
       <p className="chat-dica">Enter envia · Shift+Enter quebra a linha</p>
+    </div>
+  )
+}
+
+/* ---------- Notas de atualização ---------- */
+
+/** Mostra o texto com formatação simples: linhas "v1.2.3" viram títulos e linhas com "-" viram itens. */
+function TextoAtualizacoes({ texto }: { texto: string }) {
+  const blocos: ReactElement[] = []
+  let itens: string[] = []
+  const fecharLista = () => {
+    if (itens.length) blocos.push(<ul key={`l${blocos.length}`}>{itens.map((t, i) => <li key={i}>{t}</li>)}</ul>)
+    itens = []
+  }
+  texto.split('\n').forEach((linha, i) => {
+    const t = linha.trim()
+    if (/^[-•*]\s+/.test(t)) return itens.push(t.replace(/^[-•*]\s+/, ''))
+    fecharLista()
+    if (!t) return
+    if (/^v?\d+(\.\d+)+/i.test(t)) blocos.push(<h3 key={i}>{t}</h3>)
+    else blocos.push(<p key={i}>{t}</p>)
+  })
+  fecharLista()
+  return <div className="atualizacoes-texto">{blocos}</div>
+}
+
+function PainelAtualizacoes({
+  atualizacoes,
+  podeEditar,
+  recarregar,
+}: {
+  atualizacoes: NotasAtualizacao
+  podeEditar: boolean
+  recarregar: () => Promise<void>
+}) {
+  const [editando, setEditando] = useState(false)
+  const [texto, setTexto] = useState(atualizacoes.texto)
+  const [salvando, setSalvando] = useState(false)
+
+  async function salvar() {
+    setSalvando(true)
+    try {
+      await repo.salvarNotasAtualizacao(texto)
+      setEditando(false)
+    } finally {
+      setSalvando(false)
+      await recarregar()
+    }
+  }
+
+  return (
+    <div className="nota-editor chat painel-atualizacoes">
+      <div className="chat-topo">
+        <h2 className="chat-titulo">📋 Notas de atualização</h2>
+        {podeEditar && !editando && (
+          <button
+            className="btn pequeno"
+            onClick={() => {
+              setTexto(atualizacoes.texto)
+              setEditando(true)
+            }}
+          >
+            ✎ Editar
+          </button>
+        )}
+      </div>
+      {editando ? (
+        <>
+          <textarea className="novo-chamado-texto" value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus />
+          <footer>
+            <span className="sub">Linhas como "v0.3.5" viram títulos; linhas começando com "-" viram itens.</span>
+            <div className="botoes">
+              <button className="btn" onClick={() => setEditando(false)}>
+                Cancelar
+              </button>
+              <button className="btn primario" onClick={salvar} disabled={salvando}>
+                Salvar
+              </button>
+            </div>
+          </footer>
+        </>
+      ) : (
+        <div className="chat-mensagens atualizacoes-corpo">
+          {atualizacoes.texto.trim() ? (
+            <TextoAtualizacoes texto={atualizacoes.texto} />
+          ) : (
+            <p className="sub">Nenhuma nota de atualização ainda.</p>
+          )}
+          {atualizacoes.atualizadoEm && <p className="chat-aberto">Atualizado em {fmtDataHora(atualizacoes.atualizadoEm)}</p>}
+        </div>
+      )}
     </div>
   )
 }

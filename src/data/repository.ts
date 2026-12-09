@@ -6,6 +6,7 @@ import type {
   HorarioEspecial,
   Nota,
   NotaMensagem,
+  NotasAtualizacao,
   Indisponibilidade,
   NovaIndisponibilidade,
   NovoFuncionario,
@@ -111,9 +112,15 @@ export interface NotasRepository {
   removerNota(id: string): Promise<void>
   /** Todas as mensagens de todos os chamados, em ordem de envio */
   listarMensagens(): Promise<NotaMensagem[]>
-  /** Adiciona uma mensagem ao chamado (e atualiza a última atividade dele) */
-  enviarMensagem(notaId: string, texto: string): Promise<NotaMensagem>
+  /**
+   * Adiciona uma mensagem ao chamado (e atualiza a última atividade dele).
+   * No Supabase o autor vem da sessão; `autor` só é usado no modo local.
+   */
+  enviarMensagem(notaId: string, texto: string, autor?: 'admin' | 'dev'): Promise<NotaMensagem>
   removerMensagem(id: string): Promise<void>
+  obterNotasAtualizacao(): Promise<NotasAtualizacao>
+  /** Só o desenvolvedor */
+  salvarNotasAtualizacao(texto: string): Promise<void>
   /** Marca ou desmarca a nota como resolvida */
   marcarNotaResolvida(id: string, resolvida: boolean): Promise<Nota>
   /** Fixa ou desafixa a nota no topo da lista */

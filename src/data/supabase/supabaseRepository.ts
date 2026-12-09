@@ -94,7 +94,7 @@ const paraEspecial = (r: any): HorarioEspecial => ({
   abertura: r.abertura,
   fechamento: r.fechamento,
 })
-const paraMensagem = (r: any): NotaMensagem => ({ id: r.id, notaId: r.nota_id, texto: r.texto, criadoEm: r.criado_em })
+const paraMensagem = (r: any): NotaMensagem => ({ id: r.id, notaId: r.nota_id, texto: r.texto, autor: r.autor ?? 'admin', criadoEm: r.criado_em })
 const paraNota = (r: any): Nota => ({
   id: r.id,
   titulo: r.titulo,
@@ -402,7 +402,19 @@ export const supabaseRepository: DataRepository = {
     return msg
   },
   async removerMensagem(id) {
-    ok(await db().from('notas_mensagens').delete().eq('id', id))
+    // Se a regra do banco não permitir (mensagem do outro), nada é apagado: avisa
+    const apagadas = ok(await db().from('notas_mensagens').delete().eq('id', id).select('id')) as any[]
+    if (!apagadas.length) throw new Error('Você só pode excluir as suas próprias mensagens.')
+  },
+  async obterNotasAtualizacao() {
+    const r = ok(await db().from('notas_atualizacao').select('*').eq('id', 1).maybeSingle()) as any
+    return { texto: r?.texto ?? '', atualizadoEm: r?.atualizado_em ?? null }
+  },
+  async salvarNotasAtualizacao(texto) {
+    const alteradas = ok(
+      await db().from('notas_atualizacao').update({ texto, atualizado_em: new Date().toISOString() }).eq('id', 1).select('id'),
+    ) as any[]
+    if (!alteradas.length) throw new Error('Somente o desenvolvedor pode editar as notas de atualização.')
   },
   async removerNota(id) {
     ok(await db().from('notas').delete().eq('id', id))
