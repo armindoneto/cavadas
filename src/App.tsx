@@ -139,12 +139,11 @@ export function App() {
       rotulo: 'Escala',
       icone: '🗓',
       itens: [
-        { id: 'escala-dia', rotulo: 'Escala do dia', alerta: faltaHoje },
+        { id: 'escala-dia', rotulo: 'Escala diária', alerta: faltaHoje },
         { id: 'escala-mensal', rotulo: 'Escala mensal' },
         { id: 'escala-semana', rotulo: 'Cobertura da semana' },
         { id: 'funcionarios', rotulo: 'Funcionários' },
         { id: 'indisponibilidades', rotulo: 'Indisponibilidades' },
-        { id: 'funcionamento', rotulo: 'Funcionamento' },
       ],
     },
   ]
@@ -227,7 +226,7 @@ export function App() {
       case 'indisponibilidades':
         return <IndisponibilidadesPage escala={escala} />
       case 'funcionamento':
-        return <FuncionamentoPage escala={escala} />
+        return <FuncionamentoPage escala={escala} voltar={() => setPagina('escala-dia')} />
       case 'anotacoes':
         return <AnotacoesPage />
     }

@@ -31,6 +31,7 @@ export function ContasPage({ dados }: { dados: Dados }) {
   const { contas, fornecedores, categorias, recarregar } = dados
   const [mes, setMes] = useState(mesAtual())
   const [filtro, setFiltro] = useState<FiltroStatus>('todas')
+  const [filtroCategoria, setFiltroCategoria] = useState('')
   const [editando, setEditando] = useState<Conta | null>(null)
   const [modalAberto, setModalAberto] = useState(false)
   const [pagando, setPagando] = useState<Conta | null>(null)
@@ -40,7 +41,16 @@ export function ContasPage({ dados }: { dados: Dados }) {
   const fornecedorPorId = useMemo(() => new Map(fornecedores.map((f) => [f.id, f])), [fornecedores])
   const categoriaPorId = useMemo(() => new Map(categorias.map((c) => [c.id, c.nome])), [categorias])
 
-  const contasDoMes = useMemo(() => contas.filter((c) => c.vencimento.startsWith(mes)), [contas, mes])
+  // Contas do mês (e da categoria escolhida); os cartões, a lista e o relatório seguem esse filtro
+  const contasDoMes = useMemo(
+    () =>
+      contas.filter(
+        (c) =>
+          c.vencimento.startsWith(mes) &&
+          (!filtroCategoria || fornecedorPorId.get(c.fornecedorId)?.categoriaId === filtroCategoria),
+      ),
+    [contas, mes, filtroCategoria, fornecedorPorId],
+  )
 
   const resumo = useMemo(() => {
     const r = { total: 0, pago: 0, pagoPadaria: 0, pagoOutros: 0, qtdPadaria: 0, qtdOutros: 0, aPagar: 0, atrasado: 0, proximo: 0, qtdAtrasadas: 0, qtdProximas: 0 }
@@ -154,16 +164,34 @@ export function ContasPage({ dados }: { dados: Dados }) {
         <Cartao rotulo="Atrasado" valor={resumo.atrasado} qtd={resumo.qtdAtrasadas} classe="atrasada" />
       </div>
 
-      <div className="chips">
-        {FILTROS.map((f) => (
-          <button key={f.id} className={`chip ${filtro === f.id ? 'ativo' : ''}`} onClick={() => setFiltro(f.id)}>
-            {f.rotulo}
-          </button>
-        ))}
+      <div className="barra-contas">
+        <div className="chips">
+          {FILTROS.map((f) => (
+            <button key={f.id} className={`chip ${filtro === f.id ? 'ativo' : ''}`} onClick={() => setFiltro(f.id)}>
+              {f.rotulo}
+            </button>
+          ))}
+        </div>
+        <select
+          className={`filtro-categoria ${filtroCategoria ? 'ativo' : ''}`}
+          value={filtroCategoria}
+          onChange={(e) => setFiltroCategoria(e.target.value)}
+          aria-label="Filtrar por categoria do credor"
+        >
+          <option value="">Todas as categorias</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </select>
       </div>
 
       {listadas.length === 0 ? (
-        <div className="vazio">Nenhuma conta {filtro === 'todas' ? 'lançada' : 'encontrada'} para {nomeDoMes(mes)}.</div>
+        <div className="vazio">
+          Nenhuma conta {filtro === 'todas' && !filtroCategoria ? 'lançada' : 'encontrada'} para {nomeDoMes(mes)}
+          {filtroCategoria ? ` na categoria ${categoriaPorId.get(filtroCategoria)}` : ''}.
+        </div>
       ) : (
         <table className="tabela">
           <thead>
@@ -239,6 +267,7 @@ export function ContasPage({ dados }: { dados: Dados }) {
         <RelatorioContas
           mes={mes}
           contas={contasDoMes}
+          categoria={filtroCategoria ? categoriaPorId.get(filtroCategoria) : undefined}
           fornecedores={fornecedores}
           categorias={categorias}
           onFechar={() => setRelatorio(false)}

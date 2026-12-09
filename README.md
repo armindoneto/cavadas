@@ -22,7 +22,7 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 - **Funcionários**: cadastro com nome e função; podem ser desativados sem perder o histórico.
 - **Indisponibilidades**: períodos em que o funcionário não pode trabalhar — dias inteiros
   ou apenas algumas horas (o horário vale para cada dia do período), com motivo opcional.
-- **Escala do dia**: grade funcionários × horas. Clique ou arraste para escalar/remover.
+- **Escala diária**: grade funcionários × horas. Clique ou arraste para escalar/remover.
   Horas indisponíveis ficam bloqueadas. Mostra, por hora, quantos estão escalados e quantos
   estariam disponíveis, destacando as horas abaixo do mínimo. Permite copiar a escala de outro dia.
 - **Escala mensal**: planilha com os funcionários nas linhas e os dias do mês nas colunas, com o
@@ -65,7 +65,7 @@ Quando uma atualização trouxer um arquivo novo em `supabase/migrations/`, rode
 
 ### Acesso
 
-- Sem senha: apenas **Escala do dia** e **Escala mensal**, só para consulta.
+- Sem senha: apenas **Escala diária** e **Escala mensal**, só para consulta.
 - **Administração**: uma senha única, guardada com hash no banco. Ao entrar, o banco devolve um
   código de sessão (válido por 30 dias) que o site envia em cada pedido; as regras do banco (RLS)
   só liberam contas, credores, cadastros e Help Desk com esse código. Trocar a senha encerra as

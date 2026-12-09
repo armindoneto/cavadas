@@ -640,3 +640,10 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-editor.fixada .nota-titulo, .nota-editor.fixada textarea { background: #fffbe6; }
 .nota-editor.fixada footer { background: #fff6c9; border-top-color: #eedb8a; }
 .nota-faixa-fixada { background: #f2c94c; color: #4d3800; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
+
+/* Contas: filtro por categoria */
+.barra-contas { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.barra-contas .chips { margin-bottom: 0; }
+.filtro-categoria { width: auto; min-width: 200px; padding: 6px 10px; font-size: 0.88rem; }
+.filtro-categoria.ativo { border-color: var(--marca); background: #f6e9dd; font-weight: 600; }
+.rel-cabecalho .rel-categoria { font-size: 10pt; color: #6b5e53; }

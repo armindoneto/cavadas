@@ -107,7 +107,7 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
     <section>
       <header className="pagina-topo">
         <div>
-          <h1>Escala do dia</h1>
+          <h1>Escala diária</h1>
           <p className="sub">
             {somenteLeitura
               ? 'Visualização da escala. Para alterar, acesse a Administração.'

@@ -7,6 +7,8 @@ import { statusDaConta, type StatusConta } from '../utils/status'
 interface Props {
   mes: string
   contas: Conta[]
+  /** Nome da categoria, quando o relatório foi filtrado por uma */
+  categoria?: string
   fornecedores: Fornecedor[]
   categorias: Categoria[]
   onFechar: () => void
@@ -20,7 +22,7 @@ const ROTULO: Record<StatusConta, string> = {
 }
 
 /** Relatório de contas do mês em formato A4, pronto para imprimir ou salvar em PDF. */
-export function RelatorioContas({ mes, contas, fornecedores, categorias, onFechar }: Props) {
+export function RelatorioContas({ mes, contas, categoria, fornecedores, categorias, onFechar }: Props) {
   const hoje = hojeISO()
   const forn = new Map(fornecedores.map((f) => [f.id, f]))
   const cat = new Map(categorias.map((c) => [c.id, c.nome]))
@@ -36,7 +38,7 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
 
   useEffect(() => {
     const titulo = document.title
-    document.title = `Relatório de contas - ${nomeDoMes(mes)}`
+    document.title = `Relatório de contas - ${nomeDoMes(mes)}${categoria ? ` - ${categoria}` : ''}`
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onFechar()
     window.addEventListener('keydown', onKey)
     document.body.classList.add('imprimindo-relatorio')
@@ -45,12 +47,15 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
       window.removeEventListener('keydown', onKey)
       document.body.classList.remove('imprimindo-relatorio')
     }
-  }, [mes, onFechar])
+  }, [mes, categoria, onFechar])
 
   return createPortal(
     <div className="relatorio-overlay">
       <div className="relatorio-barra">
-        <span>Relatório de contas · {nomeDoMes(mes)}</span>
+        <span>
+          Relatório de contas · {nomeDoMes(mes)}
+          {categoria ? ` · ${categoria}` : ''}
+        </span>
         <div className="botoes">
           <button className="btn primario" onClick={() => window.print()}>
             🖨 Imprimir / Salvar PDF
@@ -67,6 +72,7 @@ export function RelatorioContas({ mes, contas, fornecedores, categorias, onFecha
           <div>
             <h1>Relatório de contas</h1>
             <p>{nomeDoMes(mes)}</p>
+            {categoria && <p className="rel-categoria">Categoria: {categoria}</p>}
           </div>
         </header>
 

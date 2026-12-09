@@ -13,7 +13,7 @@ const NOMES = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quin
 const HORAS_ABERTURA = Array.from({ length: 24 }, (_, h) => h)
 const HORAS_FECHAMENTO = Array.from({ length: 24 }, (_, h) => h + 1)
 
-export function FuncionamentoPage({ escala }: { escala: DadosEscala }) {
+export function FuncionamentoPage({ escala, voltar }: { escala: DadosEscala; voltar?: () => void }) {
   // Cada parte grava só o que mudou e depois recarrega o que está no banco
   const executar = async (acao: () => Promise<void>) => {
     try {
@@ -30,6 +30,11 @@ export function FuncionamentoPage({ escala }: { escala: DadosEscala }) {
           <h1>Horário de funcionamento</h1>
           <p className="sub">Define as horas que aparecem na escala e onde é cobrado o mínimo de funcionários.</p>
         </div>
+        {voltar && (
+          <button className="btn" onClick={voltar}>
+            ‹ Voltar para a Escala diária
+          </button>
+        )}
       </header>
       <HorarioSemanal config={escala.config} executar={executar} />
       <DatasEspeciais config={escala.config} executar={executar} />
