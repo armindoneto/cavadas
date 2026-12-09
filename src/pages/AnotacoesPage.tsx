@@ -1,222 +1,332 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Nota } from '../types'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import type { Nota, NotaMensagem } from '../types'
 import { repo } from '../data'
 import { useAoVoltar } from '../data/useAoVoltar'
 
-const fmtData = (iso: string) =>
+const fmtDataHora = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const fmtHora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const fmtDia = (iso: string) => {
+  const d = new Date(iso)
+  const hoje = new Date()
+  const ontem = new Date()
+  ontem.setDate(hoje.getDate() - 1)
+  if (d.toDateString() === hoje.toDateString()) return 'Hoje'
+  if (d.toDateString() === ontem.toDateString()) return 'Ontem'
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+}
 
-const tituloExibido = (n: Pick<Nota, 'titulo' | 'texto'>) =>
-  n.titulo || n.texto.trim().split('\n')[0].slice(0, 60) || 'Nota sem título'
-
+/** Help Desk: chamados, cada um com uma conversa. */
 export function AnotacoesPage() {
   const [notas, setNotas] = useState<Nota[]>([])
-  const [selecionada, setSelecionada] = useState<string | null>(null) // id, 'nova' ou null
-  const [titulo, setTitulo] = useState('')
-  const [texto, setTexto] = useState('')
+  const [mensagens, setMensagens] = useState<NotaMensagem[]>([])
+  const [selecionada, setSelecionada] = useState<string | 'novo' | null>(null)
   const [busca, setBusca] = useState('')
-  const [aviso, setAviso] = useState('')
+  // Rascunho da mensagem de cada chamado (não se perde ao trocar de chamado)
+  const [rascunhos, setRascunhos] = useState<Record<string, string>>({})
 
-  const carregar = useCallback(async () => setNotas(await repo.listarNotas()), [])
+  const carregar = useCallback(async () => {
+    const [n, m] = await Promise.all([repo.listarNotas(), repo.listarMensagens()])
+    setNotas(n)
+    setMensagens(m)
+  }, [])
   useEffect(() => {
     carregar()
   }, [carregar])
   useAoVoltar(carregar)
 
-  const atual = notas.find((n) => n.id === selecionada)
-  const alterada = selecionada === 'nova' ? !!(titulo.trim() || texto.trim()) : !!atual && (atual.titulo !== titulo.trim() || atual.texto !== texto)
+  const porChamado = useMemo(() => {
+    const m = new Map<string, NotaMensagem[]>()
+    mensagens.forEach((x) => m.set(x.notaId, [...(m.get(x.notaId) ?? []), x]))
+    return m
+  }, [mensagens])
 
   const filtradas = useMemo(() => {
-    const b = busca.toLowerCase()
-    return notas.filter((n) => !b || n.titulo.toLowerCase().includes(b) || n.texto.toLowerCase().includes(b))
-  }, [notas, busca])
+    const b = busca.trim().toLowerCase()
+    if (!b) return notas
+    return notas.filter(
+      (n) => n.titulo.toLowerCase().includes(b) || (porChamado.get(n.id) ?? []).some((m) => m.texto.toLowerCase().includes(b)),
+    )
+  }, [notas, busca, porChamado])
 
-  function podeSair() {
-    return !alterada || confirm('Existem alterações não salvas nesta nota. Descartar?')
-  }
+  const atual = notas.find((n) => n.id === selecionada)
+  const temRascunho = Object.values(rascunhos).some((r) => r.trim())
 
-  function abrir(n: Nota | 'nova') {
-    if (!podeSair()) return
-    setAviso('')
-    if (n === 'nova') {
-      setSelecionada('nova')
-      setTitulo('')
-      setTexto('')
-    } else {
-      setSelecionada(n.id)
-      setTitulo(n.titulo)
-      setTexto(n.texto)
-    }
-  }
-
-  const salvar = useCallback(async () => {
-    if (!selecionada) return
-    if (!titulo.trim() && !texto.trim()) return setAviso('Escreva algo antes de salvar.')
-    const nota = await repo.salvarNota({ id: selecionada === 'nova' ? undefined : selecionada, titulo, texto })
-    await carregar()
-    setSelecionada(nota.id)
-    setTitulo(nota.titulo)
-    setAviso('✓ Nota salva')
-  }, [selecionada, titulo, texto, carregar])
-
-  async function alternarResolvida() {
-    if (!atual) return
-    if (alterada) await salvar() // guarda o texto antes de mudar a situação
-    await repo.marcarNotaResolvida(atual.id, !atual.resolvida)
-    await carregar()
-    setAviso(atual.resolvida ? 'Nota reaberta' : '✓ Marcada como resolvida')
-  }
-
-  async function alternarFixada() {
-    if (!atual) return
-    if (alterada) await salvar()
-    await repo.marcarNotaFixada(atual.id, !atual.fixada)
-    await carregar()
-    setAviso(atual.fixada ? 'Nota desafixada' : '📌 Nota fixada no topo')
-  }
-
-  async function excluir() {
-    if (!atual || !confirm(`Excluir a nota "${tituloExibido(atual)}"?`)) return
-    await repo.removerNota(atual.id)
-    await carregar()
-    setSelecionada(null)
-  }
-
-  // Ctrl+S / Cmd+S salva a nota aberta
+  // Avisa ao fechar a página com mensagem digitada e não enviada
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault()
-        salvar()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [salvar])
-
-  // Avisa ao fechar/recarregar a página com alterações não salvas
-  useEffect(() => {
-    if (!alterada) return
+    if (!temRascunho) return
     const antes = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', antes)
     return () => window.removeEventListener('beforeunload', antes)
-  }, [alterada])
+  }, [temRascunho])
+
+  const abertos = notas.filter((n) => !n.resolvida).length
 
   return (
     <section>
       <header className="pagina-topo">
         <div>
           <h1>Help Desk</h1>
-          <p className="sub">{notas.length} nota(s)</p>
+          <p className="sub">
+            {abertos} chamado(s) aberto(s) · {notas.length - abertos} resolvido(s)
+          </p>
         </div>
-        <button className="btn primario" onClick={() => abrir('nova')}>
-          + Nova nota
+        <button className="btn primario" onClick={() => setSelecionada('novo')}>
+          + Novo chamado
         </button>
       </header>
 
       <div className="notas">
         <aside className="notas-lista">
-          <input placeholder="Buscar nas notas…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input placeholder="Buscar nos chamados…" value={busca} onChange={(e) => setBusca(e.target.value)} />
           {filtradas.length === 0 ? (
-            <p className="sub notas-vazio">{notas.length ? 'Nenhuma nota encontrada.' : 'Nenhuma nota ainda.'}</p>
+            <p className="sub notas-vazio">{notas.length ? 'Nenhum chamado encontrado.' : 'Nenhum chamado ainda.'}</p>
           ) : (
-            filtradas.map((n) => (
-              <button
-                key={n.id}
-                className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.resolvida ? 'resolvida' : ''} ${n.fixada ? 'fixada' : ''}`}
-                onClick={() => abrir(n)}
-              >
-                <strong>
-                  {n.fixada && <span className="nota-pino">📌 </span>}
-                  {n.resolvida && <span className="nota-check">✓ </span>}
-                  {tituloExibido(n)}
-                </strong>
-                <span className="nota-previa">{n.titulo ? n.texto.slice(0, 90) : n.texto.split('\n').slice(1).join(' ').slice(0, 90)}</span>
-                <small>{fmtData(n.atualizadoEm)}</small>
-              </button>
-            ))
+            filtradas.map((n) => {
+              const msgs = porChamado.get(n.id) ?? []
+              const ultima = msgs[msgs.length - 1]
+              return (
+                <button
+                  key={n.id}
+                  className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.resolvida ? 'resolvida' : ''} ${n.fixada ? 'fixada' : ''}`}
+                  onClick={() => setSelecionada(n.id)}
+                >
+                  <strong>
+                    {n.fixada && <span className="nota-pino">📌 </span>}
+                    {n.resolvida && <span className="nota-check">✓ </span>}
+                    {n.titulo || 'Chamado sem título'}
+                  </strong>
+                  <span className="nota-previa">{ultima ? ultima.texto.replace(/\s+/g, ' ') : 'Sem mensagens'}</span>
+                  <small>
+                    {msgs.length} mensage{msgs.length === 1 ? 'm' : 'ns'} · {fmtDataHora(n.atualizadoEm)}
+                    {rascunhos[n.id]?.trim() ? ' · ✎ rascunho' : ''}
+                  </small>
+                </button>
+              )
+            })
           )}
         </aside>
 
-        {selecionada ? (
-          <div className={`nota-editor ${atual?.resolvida ? 'resolvida' : ''} ${atual?.fixada ? 'fixada' : ''}`}>
-            {atual?.fixada && <div className="nota-faixa-fixada">📌 Fixada no topo</div>}
-            {atual?.resolvida && (
-              <div className="nota-faixa-resolvida">
-                ✓ Resolvida{atual.resolvidaEm ? ` em ${fmtData(atual.resolvidaEm)}` : ''}
-              </div>
-            )}
-            <input
-              className="nota-titulo"
-              placeholder="Título (opcional)"
-              value={titulo}
-              onChange={(e) => {
-                setTitulo(e.target.value)
-                setAviso('')
-              }}
-            />
-            <textarea
-              placeholder="Escreva sua anotação…"
-              value={texto}
-              onChange={(e) => {
-                setTexto(e.target.value)
-                setAviso('')
-              }}
-              autoFocus
-            />
-            <footer>
-              <span className="sub">
-                {aviso ? (
-                  <span className={aviso.startsWith('✓') || aviso.startsWith('📌') ? 'ok-salvo' : aviso === 'Nota reaberta' || aviso === 'Nota desafixada' ? '' : 'erro'}>
-                    {aviso}
-                  </span>
-                ) : alterada ? (
-                  'Alterações não salvas · Ctrl+S para salvar'
-                ) : atual ? (
-                  `Atualizada em ${fmtData(atual.atualizadoEm)}`
-                ) : (
-                  ''
-                )}
-              </span>
-              <div className="botoes">
-                {atual && (
-                  <button className="btn perigo" onClick={excluir}>
-                    Excluir
-                  </button>
-                )}
-                {atual && (
-                  <button
-                    className={`btn ${atual.fixada ? '' : 'btn-fixar'}`}
-                    onClick={alternarFixada}
-                    title={atual.fixada ? 'Tirar a nota do topo' : 'Manter a nota sempre no topo da lista'}
-                  >
-                    {atual.fixada ? 'Desafixar' : '📌 Fixar'}
-                  </button>
-                )}
-                {atual && (
-                  <button
-                    className={`btn ${atual.resolvida ? '' : 'btn-resolver'}`}
-                    onClick={alternarResolvida}
-                    title={atual.resolvida ? 'Voltar a nota para em aberto' : 'Marcar como finalizada'}
-                  >
-                    {atual.resolvida ? '↺ Reabrir' : '✓ Resolvido'}
-                  </button>
-                )}
-                <button className="btn primario" onClick={salvar} disabled={!alterada}>
-                  Salvar
-                </button>
-              </div>
-            </footer>
-          </div>
+        {selecionada === 'novo' ? (
+          <NovoChamado
+            onCriado={async (id) => {
+              await carregar()
+              setSelecionada(id)
+            }}
+          />
+        ) : atual ? (
+          <Conversa
+            key={atual.id}
+            nota={atual}
+            mensagens={porChamado.get(atual.id) ?? []}
+            rascunho={rascunhos[atual.id] ?? ''}
+            setRascunho={(t) => setRascunhos((r) => ({ ...r, [atual.id]: t }))}
+            recarregar={carregar}
+            onExcluido={() => setSelecionada(null)}
+          />
         ) : (
           <div className="nota-editor nota-placeholder">
-            <p>Selecione uma nota ao lado ou crie uma nova.</p>
-            <button className="btn primario" onClick={() => abrir('nova')}>
-              + Nova nota
+            <p>Selecione um chamado ao lado ou abra um novo.</p>
+            <button className="btn primario" onClick={() => setSelecionada('novo')}>
+              + Novo chamado
             </button>
           </div>
         )}
       </div>
     </section>
+  )
+}
+
+/* ---------- Novo chamado ---------- */
+
+function NovoChamado({ onCriado }: { onCriado: (id: string) => void }) {
+  const [titulo, setTitulo] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function criar(e: FormEvent) {
+    e.preventDefault()
+    if (!titulo.trim()) return setErro('Dê um título ao chamado.')
+    if (!mensagem.trim()) return setErro('Escreva a primeira mensagem.')
+    setEnviando(true)
+    try {
+      const nota = await repo.criarChamado(titulo, mensagem)
+      onCriado(nota.id)
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <form className="nota-editor chat novo-chamado" onSubmit={criar}>
+      <div className="chat-topo">
+        <input className="nota-titulo" placeholder="Título do chamado" value={titulo} onChange={(e) => setTitulo(e.target.value)} autoFocus />
+      </div>
+      <textarea
+        className="novo-chamado-texto"
+        placeholder="Descreva o chamado (primeira mensagem)…"
+        value={mensagem}
+        onChange={(e) => setMensagem(e.target.value)}
+      />
+      <footer>
+        <span>{erro && <span className="erro">{erro}</span>}</span>
+        <button type="submit" className="btn primario" disabled={enviando}>
+          Abrir chamado
+        </button>
+      </footer>
+    </form>
+  )
+}
+
+/* ---------- Conversa de um chamado ---------- */
+
+interface ConversaProps {
+  nota: Nota
+  mensagens: NotaMensagem[]
+  rascunho: string
+  setRascunho: (t: string) => void
+  recarregar: () => Promise<void>
+  onExcluido: () => void
+}
+
+function Conversa({ nota, mensagens, rascunho, setRascunho, recarregar, onExcluido }: ConversaProps) {
+  const [editandoTitulo, setEditandoTitulo] = useState(false)
+  const [titulo, setTitulo] = useState(nota.titulo)
+  const [enviando, setEnviando] = useState(false)
+  const fim = useRef<HTMLDivElement>(null)
+
+  // Mostra sempre a mensagem mais recente
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: 'end' })
+  }, [mensagens.length])
+
+  const acao = async (f: () => Promise<unknown>) => {
+    try {
+      await f()
+    } finally {
+      await recarregar()
+    }
+  }
+
+  async function enviar() {
+    if (!rascunho.trim() || enviando) return
+    setEnviando(true)
+    try {
+      await repo.enviarMensagem(nota.id, rascunho)
+      setRascunho('')
+      await recarregar()
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  function aoDigitar(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter envia; Shift+Enter quebra a linha
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      enviar()
+    }
+  }
+
+  async function salvarTitulo() {
+    setEditandoTitulo(false)
+    if (titulo.trim() && titulo.trim() !== nota.titulo) await acao(() => repo.renomearNota(nota.id, titulo))
+    else setTitulo(nota.titulo)
+  }
+
+  async function excluirChamado() {
+    if (!confirm(`Excluir o chamado "${nota.titulo || 'sem título'}" e todas as mensagens?`)) return
+    await acao(() => repo.removerNota(nota.id))
+    onExcluido()
+  }
+
+  async function excluirMensagem(m: NotaMensagem) {
+    if (!confirm('Excluir esta mensagem?')) return
+    await acao(() => repo.removerMensagem(m.id))
+  }
+
+  return (
+    <div className={`nota-editor chat ${nota.resolvida ? 'resolvida' : ''} ${nota.fixada ? 'fixada' : ''}`}>
+      {nota.fixada && <div className="nota-faixa-fixada">📌 Fixado no topo</div>}
+      {nota.resolvida && (
+        <div className="nota-faixa-resolvida">✓ Resolvido{nota.resolvidaEm ? ` em ${fmtDataHora(nota.resolvidaEm)}` : ''}</div>
+      )}
+
+      <div className="chat-topo">
+        {editandoTitulo ? (
+          <input
+            className="nota-titulo"
+            value={titulo}
+            onChange={(e) => setTitulo(e.target.value)}
+            onBlur={salvarTitulo}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') salvarTitulo()
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                setTitulo(nota.titulo)
+                setEditandoTitulo(false)
+              }
+            }}
+            autoFocus
+          />
+        ) : (
+          <h2 className="chat-titulo" onClick={() => setEditandoTitulo(true)} title="Clique para renomear">
+            {nota.titulo || 'Chamado sem título'} <span className="chat-lapis">✎</span>
+          </h2>
+        )}
+        <div className="botoes">
+          <button className={`btn pequeno ${nota.fixada ? '' : 'btn-fixar'}`} onClick={() => acao(() => repo.marcarNotaFixada(nota.id, !nota.fixada))}>
+            {nota.fixada ? 'Desafixar' : '📌 Fixar'}
+          </button>
+          <button
+            className={`btn pequeno ${nota.resolvida ? '' : 'btn-resolver'}`}
+            onClick={() => acao(() => repo.marcarNotaResolvida(nota.id, !nota.resolvida))}
+          >
+            {nota.resolvida ? '↺ Reabrir' : '✓ Resolvido'}
+          </button>
+          <button className="btn pequeno perigo" onClick={excluirChamado}>
+            Excluir
+          </button>
+        </div>
+      </div>
+
+      <div className="chat-mensagens">
+        <p className="chat-aberto">Chamado aberto em {fmtDataHora(nota.criadoEm)}</p>
+        {mensagens.map((m, i) => {
+          const novoDia = i === 0 || new Date(mensagens[i - 1].criadoEm).toDateString() !== new Date(m.criadoEm).toDateString()
+          return (
+            <Fragment key={m.id}>
+              {novoDia && <div className="chat-dia">{fmtDia(m.criadoEm)}</div>}
+              <div className="chat-msg">
+                <div className="chat-balao">
+                  <p>{m.texto}</p>
+                  <span className="chat-hora">{fmtHora(m.criadoEm)}</span>
+                </div>
+                <button className="chat-excluir" onClick={() => excluirMensagem(m)} title="Excluir mensagem" aria-label="Excluir mensagem">
+                  ×
+                </button>
+              </div>
+            </Fragment>
+          )
+        })}
+        <div ref={fim} />
+      </div>
+
+      <div className="chat-envio">
+        <textarea
+          placeholder={nota.resolvida ? 'Chamado resolvido. Escreva para adicionar uma mensagem…' : 'Escreva uma mensagem…'}
+          value={rascunho}
+          onChange={(e) => setRascunho(e.target.value)}
+          onKeyDown={aoDigitar}
+          rows={2}
+          autoFocus
+        />
+        <button className="btn primario" onClick={enviar} disabled={!rascunho.trim() || enviando}>
+          Enviar
+        </button>
+      </div>
+      <p className="chat-dica">Enter envia · Shift+Enter quebra a linha</p>
+    </div>
   )
 }

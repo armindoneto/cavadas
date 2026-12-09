@@ -5,6 +5,7 @@ import type {
   HorarioDia,
   HorarioEspecial,
   Nota,
+  NotaMensagem,
   Indisponibilidade,
   NovaIndisponibilidade,
   NovoFuncionario,
@@ -102,10 +103,17 @@ export interface EscalaRepository {
 }
 
 export interface NotasRepository {
+  /** Chamados: fixados primeiro, depois abertos e por último os resolvidos */
   listarNotas(): Promise<Nota[]>
-  /** Cria (sem id) ou atualiza (com id) uma nota */
-  salvarNota(dados: Pick<Nota, 'titulo' | 'texto'> & { id?: string }): Promise<Nota>
+  /** Abre um chamado com a primeira mensagem */
+  criarChamado(titulo: string, mensagem: string): Promise<Nota>
+  renomearNota(id: string, titulo: string): Promise<Nota>
   removerNota(id: string): Promise<void>
+  /** Todas as mensagens de todos os chamados, em ordem de envio */
+  listarMensagens(): Promise<NotaMensagem[]>
+  /** Adiciona uma mensagem ao chamado (e atualiza a última atividade dele) */
+  enviarMensagem(notaId: string, texto: string): Promise<NotaMensagem>
+  removerMensagem(id: string): Promise<void>
   /** Marca ou desmarca a nota como resolvida */
   marcarNotaResolvida(id: string, resolvida: boolean): Promise<Nota>
   /** Fixa ou desafixa a nota no topo da lista */

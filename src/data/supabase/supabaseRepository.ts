@@ -8,6 +8,7 @@ import type {
   HorarioEspecial,
   Indisponibilidade,
   Nota,
+  NotaMensagem,
   Recorrencia,
   Turno,
 } from '../../types'
@@ -93,6 +94,7 @@ const paraEspecial = (r: any): HorarioEspecial => ({
   abertura: r.abertura,
   fechamento: r.fechamento,
 })
+const paraMensagem = (r: any): NotaMensagem => ({ id: r.id, notaId: r.nota_id, texto: r.texto, criadoEm: r.criado_em })
 const paraNota = (r: any): Nota => ({
   id: r.id,
   titulo: r.titulo,
@@ -382,12 +384,25 @@ export const supabaseRepository: DataRepository = {
   async listarNotas() {
     return ordenarNotas((await lerTudo('notas')).map(paraNota))
   },
-  async salvarNota({ id, titulo, texto }) {
-    const agora = new Date().toISOString()
-    const q = id
-      ? db().from('notas').update({ titulo: titulo.trim(), texto, atualizado_em: agora }).eq('id', id)
-      : db().from('notas').insert({ titulo: titulo.trim(), texto })
-    return paraNota(ok(await q.select().single()))
+  async criarChamado(titulo, mensagem) {
+    const nota = paraNota(ok(await db().from('notas').insert({ titulo: titulo.trim(), texto: '' }).select().single()))
+    if (mensagem.trim()) await this.enviarMensagem(nota.id, mensagem)
+    return nota
+  },
+  async renomearNota(id, titulo) {
+    const mudancas = { titulo: titulo.trim(), atualizado_em: new Date().toISOString() }
+    return paraNota(ok(await db().from('notas').update(mudancas).eq('id', id).select().single()))
+  },
+  async listarMensagens() {
+    return (await lerTudo('notas_mensagens', 'criado_em')).map(paraMensagem)
+  },
+  async enviarMensagem(notaId, texto) {
+    const msg = paraMensagem(ok(await db().from('notas_mensagens').insert({ nota_id: notaId, texto: texto.trim() }).select().single()))
+    ok(await db().from('notas').update({ atualizado_em: msg.criadoEm }).eq('id', notaId))
+    return msg
+  },
+  async removerMensagem(id) {
+    ok(await db().from('notas_mensagens').delete().eq('id', id))
   },
   async removerNota(id) {
     ok(await db().from('notas').delete().eq('id', id))

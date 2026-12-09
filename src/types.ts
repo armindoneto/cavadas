@@ -144,15 +144,26 @@ export type NovaIndisponibilidade = Omit<Indisponibilidade, 'id' | 'criadoEm'>
 
 /* ---------- Anotações ---------- */
 
+/** Chamado do Help Desk (a conversa fica em NotaMensagem) */
 export interface Nota {
   id: string
   titulo: string
-  texto: string
+  /** Texto da versão antiga (bloco de notas); hoje vira a 1ª mensagem do chamado */
+  texto?: string
   /** Marcada como resolvida (finalizada) */
   resolvida?: boolean
   resolvidaEm?: string | null
   /** Fixada no topo da lista (destaque amarelo) */
   fixada?: boolean
   criadoEm: string
+  /** Última atividade (nova mensagem, título...) */
   atualizadoEm: string
+}
+
+/** Mensagem da conversa de um chamado */
+export interface NotaMensagem {
+  id: string
+  notaId: string
+  texto: string
+  criadoEm: string
 }

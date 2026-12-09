@@ -44,8 +44,9 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 
 ### Help Desk
 
-Botão **📝 Help Desk** no rodapé do menu: notas simples com título opcional e texto, busca,
-edição e exclusão (Ctrl+S salva). Disponível apenas no perfil de Administração.
+Botão **📝 Help Desk** no rodapé do menu (só na Administração): **chamados** em formato de conversa.
+Cada chamado tem título e mensagens (Enter envia, Shift+Enter quebra a linha); pode ser fixado no topo
+(amarelo) e marcado como resolvido (verde, vai para o fim da lista). Busca no título e nas mensagens.
 
 ## Como rodar
 
