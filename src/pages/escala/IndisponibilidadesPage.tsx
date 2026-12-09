@@ -3,8 +3,8 @@ import type { Indisponibilidade } from '../../types'
 import type { DadosEscala } from '../../data/useEscala'
 import { repo } from '../../data'
 import { Modal } from '../../components/Modal'
-import { hojeISO } from '../../utils/format'
-import { descreverIndisponibilidade, minutos } from '../../utils/escala'
+import { formatarData, hojeISO, parseData } from '../../utils/format'
+import { DIAS_SEMANA_CURTO, descreverIndisponibilidade, listaDiasSemana, minutos } from '../../utils/escala'
 
 type Periodo = 'futuras' | 'passadas' | 'todas'
 
@@ -20,7 +20,7 @@ export function IndisponibilidadesPage({ escala }: { escala: DadosEscala }) {
 
   const lista = indisponibilidades
     .filter((i) => !filtroFunc || i.funcionarioId === filtroFunc)
-    .filter((i) => (periodo === 'futuras' ? i.dataFim >= hoje : periodo === 'passadas' ? i.dataFim < hoje : true))
+    .filter((i) => (periodo === 'futuras' ? !i.dataFim || i.dataFim >= hoje : periodo === 'passadas' ? !!i.dataFim && i.dataFim < hoje : true))
     .sort((a, b) => (periodo === 'passadas' ? b.dataInicio.localeCompare(a.dataInicio) : a.dataInicio.localeCompare(b.dataInicio)))
 
   async function remover(i: Indisponibilidade) {
@@ -85,6 +85,7 @@ export function IndisponibilidadesPage({ escala }: { escala: DadosEscala }) {
               <tr key={i.id}>
                 <td>{nomePorId.get(i.funcionarioId) ?? '—'}</td>
                 <td>
+                  {i.diasSemana?.length ? <span className="badge semanal">Semanal</span> : null}{' '}
                   <span className={`badge ${i.diaInteiro ? 'atrasada' : 'proxima'}`}>{i.diaInteiro ? 'Dia inteiro' : 'Parcial'}</span>{' '}
                   {descreverIndisponibilidade(i)}
                 </td>
@@ -138,6 +139,12 @@ export function IndisponibilidadeForm({ escala, indisp, funcionarioInicial = '',
   const [funcionarioId, setFuncionarioId] = useState(indisp?.funcionarioId ?? funcionarioInicial)
   const [dataInicio, setDataInicio] = useState(indisp?.dataInicio ?? hoje)
   const [dataFim, setDataFim] = useState(indisp?.dataFim ?? hoje)
+  // Repetição semanal: dias da semana marcados; sem data final = continua até ser removida
+  const [semanal, setSemanal] = useState(!!indisp?.diasSemana?.length)
+  const [diasSemana, setDiasSemana] = useState<number[]>(
+    indisp?.diasSemana?.length ? indisp.diasSemana : [parseData(indisp?.dataInicio ?? hoje).getDay()],
+  )
+  const [temFim, setTemFim] = useState(indisp ? !!indisp.dataFim : false)
   const [diaInteiro, setDiaInteiro] = useState(indisp?.diaInteiro ?? true)
   const [horaInicio, setHoraInicio] = useState(indisp?.horaInicio ?? '08:00')
   const [horaFim, setHoraFim] = useState(indisp?.horaFim ?? '12:00')
@@ -147,13 +154,18 @@ export function IndisponibilidadeForm({ escala, indisp, funcionarioInicial = '',
   async function salvar(e: FormEvent) {
     e.preventDefault()
     if (!funcionarioId) return setErro('Selecione o funcionário.')
-    if (!dataInicio || !dataFim) return setErro('Informe as datas.')
-    if (dataFim < dataInicio) return setErro('A data final deve ser igual ou posterior à inicial.')
+    const fim = semanal && !temFim ? null : dataFim
+    if (!dataInicio) return setErro('Informe a data de início.')
+    if (fim === null && !semanal) return setErro('Informe a data final.')
+    if (fim !== null && !fim) return setErro('Informe a data final.')
+    if (fim && fim < dataInicio) return setErro('A data final deve ser igual ou posterior à inicial.')
+    if (semanal && !diasSemana.length) return setErro('Marque pelo menos um dia da semana.')
     if (!diaInteiro && minutos(horaFim) <= minutos(horaInicio)) return setErro('O horário final deve ser depois do inicial.')
     const dados = {
       funcionarioId,
       dataInicio,
-      dataFim,
+      dataFim: fim,
+      diasSemana: semanal ? [...diasSemana].sort() : null,
       diaInteiro,
       horaInicio: diaInteiro ? null : horaInicio,
       horaFim: diaInteiro ? null : horaFim,
@@ -181,21 +193,59 @@ export function IndisponibilidadeForm({ escala, indisp, funcionarioInicial = '',
             ))}
         </select>
       </label>
+      <div className="segmentado">
+        <button type="button" className={!semanal ? 'ativo' : ''} onClick={() => setSemanal(false)}>
+          Período (datas)
+        </button>
+        <button type="button" className={semanal ? 'ativo' : ''} onClick={() => setSemanal(true)}>
+          Toda semana
+        </button>
+      </div>
+      {semanal && (
+        <div>
+          <p className="rotulo-campo">Dias da semana</p>
+          <div className="chips dias-semana">
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`chip ${diasSemana.includes(d) ? 'ativo' : ''}`}
+                onClick={() => setDiasSemana((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}
+              >
+                {DIAS_SEMANA_CURTO[d]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="grade-2">
         <label>
-          De
+          {semanal ? 'A partir de' : 'De'}
           <input
             type="date"
             value={dataInicio}
             onChange={(e) => {
               setDataInicio(e.target.value)
-              if (dataFim < e.target.value) setDataFim(e.target.value)
+              if (!dataFim || dataFim < e.target.value) setDataFim(e.target.value)
             }}
           />
         </label>
         <label>
-          Até
-          <input type="date" value={dataFim} min={dataInicio} onChange={(e) => setDataFim(e.target.value)} />
+          {semanal ? 'Até (opcional)' : 'Até'}
+          {semanal && !temFim ? (
+            <button
+              type="button"
+              className="btn btn-campo"
+              onClick={() => {
+                setTemFim(true)
+                if (!dataFim || dataFim < dataInicio) setDataFim(dataInicio)
+              }}
+            >
+              Sem data para terminar · definir
+            </button>
+          ) : (
+            <input type="date" value={dataFim ?? ''} min={dataInicio} onChange={(e) => setDataFim(e.target.value)} />
+          )}
         </label>
       </div>
       <div className="segmentado">
@@ -218,7 +268,19 @@ export function IndisponibilidadeForm({ escala, indisp, funcionarioInicial = '',
           </label>
         </div>
       )}
-      {!diaInteiro && dataInicio !== dataFim && <p className="sub">Esse horário vale para cada dia do período.</p>}
+      {semanal && temFim && (
+        <button type="button" className="btn link pequeno-link" onClick={() => setTemFim(false)}>
+          Remover data final
+        </button>
+      )}
+      {semanal && diasSemana.length > 0 && (
+        <p className="nota-form">
+          Vale toda {listaDiasSemana(diasSemana)}
+          {diaInteiro ? ', o dia inteiro' : `, das ${horaInicio} às ${horaFim}`}
+          {temFim && dataFim ? `, até ${formatarData(dataFim)}` : ', sem data para terminar'}.
+        </p>
+      )}
+      {!semanal && !diaInteiro && dataInicio !== dataFim && <p className="sub">Esse horário vale para cada dia do período.</p>}
       <label>
         Motivo <span className="sub">(opcional)</span>
         <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: Férias, consulta médica, folga" />

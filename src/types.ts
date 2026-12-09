@@ -84,14 +84,17 @@ export interface Funcionario {
 
 /**
  * Período em que o funcionário não pode trabalhar.
- * Vale para cada dia entre dataInicio e dataFim (inclusive).
+ * Vale para cada dia entre dataInicio e dataFim (inclusive; sem dataFim = sem data para terminar).
+ * Com diasSemana, vale só nesses dias da semana (repetição semanal).
  * Se diaInteiro for false, vale só entre horaInicio e horaFim desses dias.
  */
 export interface Indisponibilidade {
   id: string
   funcionarioId: string
   dataInicio: string // YYYY-MM-DD
-  dataFim: string // YYYY-MM-DD
+  dataFim: string | null // YYYY-MM-DD; null = sem data para terminar
+  /** Repetição semanal: dias da semana em que vale (0 = domingo … 6 = sábado) */
+  diasSemana?: number[] | null
   diaInteiro: boolean
   horaInicio?: string | null // HH:MM
   horaFim?: string | null // HH:MM

@@ -15,7 +15,7 @@ export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
 
   const indispFuturas = useMemo(() => {
     const m = new Map<string, number>()
-    indisponibilidades.filter((i) => i.dataFim >= hoje).forEach((i) => m.set(i.funcionarioId, (m.get(i.funcionarioId) ?? 0) + 1))
+    indisponibilidades.filter((i) => !i.dataFim || i.dataFim >= hoje).forEach((i) => m.set(i.funcionarioId, (m.get(i.funcionarioId) ?? 0) + 1))
     return m
   }, [indisponibilidades, hoje])
 

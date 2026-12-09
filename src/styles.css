@@ -661,3 +661,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .modal:has(.segmentado) { max-width: 520px; }
 .form label.check.destaque-check { white-space: normal; align-items: flex-start; line-height: 1.35; background: #e2ecf5; border: 1px solid #b9cfe3; border-radius: 8px; padding: 8px 10px; color: #23496b; }
 .form label.check.destaque-check input { margin-top: 2px; flex-shrink: 0; }
+.badge.semanal { background: #e8e1f3; color: #5b3f8a; }
+.dias-semana { margin-bottom: 0; }
+.dias-semana .chip { min-width: 46px; text-transform: capitalize; }
+.form .btn-campo { font-weight: 400; padding: 8px 10px; }

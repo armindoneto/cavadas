@@ -28,6 +28,8 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 - **Funcionários**: cadastro com nome e função; podem ser desativados sem perder o histórico.
 - **Indisponibilidades**: períodos em que o funcionário não pode trabalhar — dias inteiros
   ou apenas algumas horas (o horário vale para cada dia do período), com motivo opcional.
+  Também podem se repetir **toda semana** em dias escolhidos (ex.: toda segunda, das 08:00 às 12:00),
+  com ou sem data para terminar.
 - **Escala diária**: grade funcionários × horas. Clique ou arraste para escalar/remover.
   Horas indisponíveis ficam bloqueadas. Mostra, por hora, quantos estão escalados e quantos
   estariam disponíveis, destacando as horas abaixo do mínimo. Permite copiar a escala de outro dia.

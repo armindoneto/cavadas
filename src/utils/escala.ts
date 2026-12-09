@@ -43,7 +43,14 @@ export function minimoNaHora(config: ConfigEscala, hora: number): number {
 
 /** Indisponibilidades de um funcionário que valem para a data. */
 export function indisponibilidadesNoDia(lista: Indisponibilidade[], funcionarioId: string, data: string) {
-  return lista.filter((i) => i.funcionarioId === funcionarioId && i.dataInicio <= data && data <= i.dataFim)
+  const diaSemana = parseData(data).getDay()
+  return lista.filter(
+    (i) =>
+      i.funcionarioId === funcionarioId &&
+      i.dataInicio <= data &&
+      (!i.dataFim || data <= i.dataFim) &&
+      (!i.diasSemana?.length || i.diasSemana.includes(diaSemana)),
+  )
 }
 
 /** A indisponibilidade cobre (mesmo que parcialmente) a hora [h, h+1)? */
@@ -138,6 +145,19 @@ export function nomeDiaSemana(data: string, formato: 'long' | 'short' = 'long'):
 
 export function descreverIndisponibilidade(i: Indisponibilidade): string {
   const fmt = (d: string) => parseData(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-  const dias = i.dataInicio === i.dataFim ? fmt(i.dataInicio) : `${fmt(i.dataInicio)} a ${fmt(i.dataFim)}`
-  return i.diaInteiro ? `${dias} · dia inteiro` : `${dias} · ${i.horaInicio}–${i.horaFim}`
+  const horas = i.diaInteiro ? 'dia inteiro' : `${i.horaInicio}–${i.horaFim}`
+  if (i.diasSemana?.length) {
+    const periodo = i.dataFim ? `de ${fmt(i.dataInicio)} a ${fmt(i.dataFim)}` : `desde ${fmt(i.dataInicio)}`
+    return `Toda ${listaDiasSemana(i.diasSemana)} · ${horas} · ${periodo}`
+  }
+  const dias = !i.dataFim ? `desde ${fmt(i.dataInicio)}` : i.dataInicio === i.dataFim ? fmt(i.dataInicio) : `${fmt(i.dataInicio)} a ${fmt(i.dataFim)}`
+  return `${dias} · ${horas}`
+}
+
+export const DIAS_SEMANA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
+/** [1, 3] → "seg e qua" (em ordem de segunda a domingo) */
+export function listaDiasSemana(dias: number[]): string {
+  const nomes = [1, 2, 3, 4, 5, 6, 0].filter((d) => dias.includes(d)).map((d) => DIAS_SEMANA_CURTO[d])
+  return nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0] ?? ''
 }

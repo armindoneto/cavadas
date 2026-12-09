@@ -261,11 +261,11 @@ export function CamposMensal({
           <input type="month" value={c.inicio} onChange={(e) => set({ inicio: e.target.value })} />
         </label>
         <label>
-          Até <span className="sub">(opcional)</span>
+          Até (opcional)
           {c.temFim ? (
             <input type="month" value={c.fim} min={c.inicio} onChange={(e) => set({ fim: e.target.value })} />
           ) : (
-            <button type="button" className="btn" onClick={() => set({ temFim: true })}>
+            <button type="button" className="btn btn-campo" onClick={() => set({ temFim: true })}>
               Sem data para terminar · definir
             </button>
           )}
