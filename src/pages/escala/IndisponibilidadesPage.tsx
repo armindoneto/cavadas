@@ -198,12 +198,12 @@ export function IndisponibilidadeForm({ escala, indisp, funcionarioInicial = '',
           Período (datas)
         </button>
         <button type="button" className={semanal ? 'ativo' : ''} onClick={() => setSemanal(true)}>
-          Toda semana
+          Dias da semana
         </button>
       </div>
       {semanal && (
         <div>
-          <p className="rotulo-campo">Dias da semana</p>
+          <p className="rotulo-campo">Repetir toda semana em</p>
           <div className="chips dias-semana">
             {[1, 2, 3, 4, 5, 6, 0].map((d) => (
               <button
