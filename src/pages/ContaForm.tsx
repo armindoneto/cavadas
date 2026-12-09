@@ -29,6 +29,8 @@ export function ContaForm({ dados, conta, mes, onSalvo, tipoInicial = 'unica' }:
   const [parcelas, setParcelas] = useState(2)
   const [mensal, setMensal] = useState<MensalCampos>(() => mensalPadrao(mes))
   const [erro, setErro] = useState('')
+  // Parcela: aplicar o novo valor também às parcelas seguintes (marcado por padrão)
+  const [valorNasSeguintes, setValorNasSeguintes] = useState(true)
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
@@ -41,8 +43,14 @@ export function ContaForm({ dados, conta, mes, onSalvo, tipoInicial = 'unica' }:
     if (conta) {
       if (!vencimento) return setErro('Informe a data de vencimento.')
       // Salvar uma conta mensal estimada confirma o valor/vencimento
-      await repo.atualizarConta(conta.id, { vencimento, valor: v, fornecedorId, descricao: desc, aConfirmar: false })
-      await dados.recarregar()
+      try {
+        await repo.atualizarConta(conta.id, { vencimento, valor: v, fornecedorId, descricao: desc, aConfirmar: false })
+        if (temSeguintes && v !== conta.valor && valorNasSeguintes) {
+          await repo.atualizarValorParcelasSeguintes(conta.parcelamentoId!, conta.parcela!, v)
+        }
+      } finally {
+        await dados.recarregar()
+      }
       return onSalvo(vencimento.slice(0, 7))
     }
 
@@ -70,6 +78,8 @@ export function ContaForm({ dados, conta, mes, onSalvo, tipoInicial = 'unica' }:
   }
 
   const v = parseValor(valor)
+  const temSeguintes = !!(conta?.parcelamentoId && conta.parcela && conta.parcela < (conta.totalParcelas ?? 0))
+  const valorMudou = !!conta && Number.isFinite(v) && v > 0 && v !== conta.valor
   return (
     <form className="form" onSubmit={salvar}>
       {!conta && (
@@ -94,7 +104,8 @@ export function ContaForm({ dados, conta, mes, onSalvo, tipoInicial = 'unica' }:
       )}
       {conta?.parcela && (
         <p className="nota-form">
-          Parcela {conta.parcela}/{conta.totalParcelas}. A alteração vale só para esta parcela.
+          Parcela {conta.parcela}/{conta.totalParcelas}.{' '}
+          {temSeguintes ? 'Data e descrição mudam só nesta parcela.' : 'A alteração vale só para esta parcela.'}
         </p>
       )}
       {conta?.aConfirmar && (
@@ -134,6 +145,14 @@ export function ContaForm({ dados, conta, mes, onSalvo, tipoInicial = 'unica' }:
             </p>
           )}
         </>
+      )}
+
+      {temSeguintes && valorMudou && (
+        <label className="check destaque-check">
+          <input type="checkbox" checked={valorNasSeguintes} onChange={(e) => setValorNasSeguintes(e.target.checked)} />
+          Usar {formatarMoeda(v)} também nas parcelas seguintes ainda não pagas ({conta!.parcela! + 1}/{conta!.totalParcelas} a{' '}
+          {conta!.totalParcelas}/{conta!.totalParcelas})
+        </label>
       )}
 
       <label>

@@ -57,6 +57,8 @@ export interface FinanceiroRepository {
   criarParcelamento(dados: NovoParcelamento): Promise<Conta[]>
   /** Exclui as parcelas não pagas a partir do número informado */
   removerParcelasDesde(parcelamentoId: string, parcela: number): Promise<void>
+  /** Muda o valor das parcelas não pagas posteriores à informada */
+  atualizarValorParcelasSeguintes(parcelamentoId: string, parcela: number, valor: number): Promise<void>
 }
 
 export interface EscalaRepository {

@@ -198,6 +198,15 @@ export const localRepository: FinanceiroRepository = {
     return parcelas
   },
 
+  async atualizarValorParcelasSeguintes(parcelamentoId, parcela, valor) {
+    gravar(
+      KEYS.contas,
+      ler<Conta>(KEYS.contas).map((c) =>
+        c.parcelamentoId === parcelamentoId && !c.pago && (c.parcela ?? 0) > parcela ? { ...c, valor } : c,
+      ),
+    )
+  },
+
   async removerParcelasDesde(parcelamentoId, parcela) {
     gravar(
       KEYS.contas,

@@ -296,6 +296,9 @@ export const supabaseRepository: DataRepository = {
     const linhasNovas = parcelas.map((p) => linhas.conta({ ...p, descricao: p.descricao || '', pago: false }))
     return (ok(await db().from('contas').insert(linhasNovas).select()) as any[]).map(paraConta)
   },
+  async atualizarValorParcelasSeguintes(parcelamentoId, parcela, valor) {
+    ok(await db().from('contas').update({ valor }).eq('parcelamento_id', parcelamentoId).eq('pago', false).gt('parcela', parcela))
+  },
   async removerParcelasDesde(parcelamentoId, parcela) {
     ok(await db().from('contas').delete().eq('parcelamento_id', parcelamentoId).eq('pago', false).gte('parcela', parcela))
   },

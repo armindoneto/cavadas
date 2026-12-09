@@ -659,3 +659,5 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-form.a-confirmar { color: #7a5200; background: #fff6dc; border-color: #ecd28c; }
 .pequeno-link { font-size: 0.8rem; align-self: flex-start; }
 .modal:has(.segmentado) { max-width: 520px; }
+.form label.check.destaque-check { white-space: normal; align-items: flex-start; line-height: 1.35; background: #e2ecf5; border: 1px solid #b9cfe3; border-radius: 8px; padding: 8px 10px; color: #23496b; }
+.form label.check.destaque-check input { margin-top: 2px; flex-shrink: 0; }
