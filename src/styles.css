@@ -629,17 +629,17 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-faixa-resolvida { background: var(--paga); color: #fff; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
 
 /* Help Desk: notas fixadas */
-.btn-fixar { background: #fff4c2; border-color: #e8c84a; color: #7a5a00; }
-.btn-fixar:hover { background: #ffeb99; border-color: #d4b032; }
-.nota-item.fixada { background: #fff6c9; border-color: #e8c84a; }
-.nota-item.fixada strong { color: #6b4f00; }
-.nota-item.fixada.ativa { border-color: #c9a420; box-shadow: inset 3px 0 0 #c9a420; }
-.nota-item.fixada.resolvida strong { color: #6b4f00; }
+.btn-fixar { background: #e3eef8; border-color: #9fc0e0; color: #1f4e79; }
+.btn-fixar:hover { background: #d2e4f4; border-color: #7eaad4; }
+.nota-item.fixada { background: #e6f0fa; border-color: #9fc0e0; }
+.nota-item.fixada strong { color: #1f4e79; }
+.nota-item.fixada.ativa { border-color: #2f6ea5; box-shadow: inset 3px 0 0 #2f6ea5; }
+.nota-item.fixada.resolvida strong { color: #1f4e79; }
 .nota-item.fixada .nota-check { color: var(--paga); }
-.nota-editor.fixada { border-color: #e8c84a; }
-.nota-editor.fixada .nota-titulo, .nota-editor.fixada textarea { background: #fffbe6; }
-.nota-editor.fixada footer { background: #fff6c9; border-top-color: #eedb8a; }
-.nota-faixa-fixada { background: #f2c94c; color: #4d3800; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
+.nota-editor.fixada { border-color: #9fc0e0; }
+.nota-editor.fixada .nota-titulo, .nota-editor.fixada textarea { background: #f3f8fd; }
+.nota-editor.fixada footer { background: #e6f0fa; border-top-color: #bcd4ea; }
+.nota-faixa-fixada { background: #2f6ea5; color: #fff; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
 
 /* Contas: filtro por categoria */
 .barra-contas { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -676,7 +676,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .chat-titulo:hover .chat-lapis { opacity: 1; }
 .chat-mensagens { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; background: #faf7f2; }
 .nota-editor.resolvida .chat-mensagens { background: #f3fbf6; }
-.nota-editor.fixada .chat-mensagens { background: #fffbe9; }
+.nota-editor.fixada .chat-mensagens { background: #f3f8fd; }
 .chat-aberto { text-align: center; font-size: 0.75rem; color: var(--texto-suave); margin: 0 0 4px; }
 .chat-dia { align-self: center; font-size: 0.72rem; font-weight: 600; color: var(--texto-suave); background: #efe8de; border-radius: 999px; padding: 2px 10px; margin: 8px 0 2px; text-transform: capitalize; }
 .chat-msg { display: flex; justify-content: flex-end; align-items: flex-start; gap: 4px; }
@@ -704,12 +704,19 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .chat-msg.dev .chat-balao { background: #e2ecf5; border-color: #b9cfe3; }
 .chat-msg.dev .chat-hora { color: #4a6f90; }
 .chat-msg.outra .chat-balao { border-radius: 14px 14px 14px 4px; }
-.nota-item.atualizacoes { background: #eef3f8; border-color: #b9cfe3; }
-.nota-item.atualizacoes strong { color: #23496b; }
-.nota-item.atualizacoes.ativa { border-color: #2d5c86; box-shadow: inset 3px 0 0 #2d5c86; }
+.nota-item.atualizacoes { background: #fff6c9; border-color: #e8c84a; }
+.nota-item.atualizacoes strong { color: #6b4f00; }
+.nota-item.atualizacoes.ativa { border-color: #c9a420; box-shadow: inset 3px 0 0 #c9a420; }
 .atualizacoes-corpo { background: var(--superficie) !important; }
-.atualizacoes-texto h3 { font-size: 1rem; color: #23496b; margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #dbe6f0; }
+.atualizacoes-texto h3 { font-size: 1rem; color: #7a5a00; margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #eedb8a; }
 .atualizacoes-texto h3:first-child { margin-top: 0; }
 .atualizacoes-texto ul { margin: 0 0 4px; padding-left: 20px; }
 .atualizacoes-texto li { margin: 2px 0; line-height: 1.45; }
 .atualizacoes-texto p { margin: 4px 0; }
+
+/* Notas de atualização em amarelo */
+.painel-atualizacoes { border-color: #e8c84a; }
+.painel-atualizacoes .chat-topo { background: #fff6c9; border-bottom-color: #eedb8a; }
+.painel-atualizacoes .chat-titulo { color: #6b4f00; }
+.atualizacoes-corpo { background: #fffcf0 !important; }
+.painel-atualizacoes footer { background: #fff6c9; border-top-color: #eedb8a; }
