@@ -11,6 +11,10 @@ schema `cavadas`). Veja o README para a estrutura e a configuração.
   - número do meio só quando o usuário disser que é uma versão maior, ex. 0.3.4 → 0.4.0.
   Use `npm version X.Y.Z --no-git-tag-version`, rode o build e faça um commit "Versão X.Y.Z".
   Informe a nova versão na resposta.
+- **Notas de Atualização** (Help Desk, texto editado pelo desenvolvedor no próprio sistema): a cada
+  envio para a `main`, entregue na resposta o trecho da nova versão pronto para colar, no formato
+  usado lá (linha `vX.Y.Z` seguida de itens com `- `, em linguagem para o usuário final). O assistente
+  não edita esse texto no banco.
 - **SQL novo (migrations):** toda alteração que criar arquivo em `supabase/migrations/` deve
   ser avisada logo no começo da resposta, com o nome do arquivo, lembrando de rodá-lo no
   SQL Editor do Supabase **antes** de publicar. Cada arquivo roda uma única vez.
