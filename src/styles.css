@@ -720,3 +720,32 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .painel-atualizacoes .chat-titulo { color: #6b4f00; }
 .atualizacoes-corpo { background: #fffcf0 !important; }
 .painel-atualizacoes footer { background: #fff6c9; border-top-color: #eedb8a; }
+
+/* Escala mensal: aviso de indisponibilidade parcial */
+.planilha-mes td.com-aviso { position: relative; }
+.aviso-indisp {
+  position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; padding: 0;
+  border-radius: 50%; border: 0; background: #e0a325; color: #fff;
+  font-size: 0.62rem; font-weight: 800; line-height: 15px; text-align: center; cursor: pointer;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.aviso-indisp:hover, .aviso-indisp:focus-visible { background: #b87400; outline: none; }
+.balao-indisp {
+  position: fixed; z-index: 60; transform: translate(-50%, -100%); max-width: 240px;
+  background: #2b2420; color: #f6ecde; border-radius: 10px; padding: 8px 10px;
+  font-size: 0.78rem; line-height: 1.35; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); pointer-events: none;
+}
+.balao-indisp.abaixo { transform: translate(-50%, 0); }
+.balao-indisp::after {
+  content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: #2b2420;
+}
+.balao-indisp.abaixo::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #2b2420; }
+.balao-item { display: flex; flex-direction: column; gap: 1px; }
+.balao-item + .balao-item { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.balao-item strong { color: #ffd88a; font-weight: 700; }
+.balao-item span { opacity: 0.85; }
+@media (max-width: 760px) {
+  .planilha-mes .col-nome { min-width: 100px; max-width: 120px; white-space: normal; }
+  .planilha-mes .col-nome .sub { display: none; }
+}

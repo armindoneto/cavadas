@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { DadosEscala } from '../../data/useEscala'
 import type { Funcionario, Indisponibilidade } from '../../types'
+import { AvisoIndisp } from '../../components/AvisoIndisp'
 import { deslocarMes, formatarData, hojeISO, mesAtual, nomeDoMes, parseData } from '../../utils/format'
 import {
   deslocarDia,
@@ -148,10 +149,12 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario }: PlanilhaProps
               {dias.map((d) => {
                 const dia = porDia.get(d)!
                 const indispTotal = dia.indisps.some((i) => i.diaInteiro)
+                // Indisponibilidades que a célula não mostra sozinha: as parciais, ou qualquer uma em dia com turno
+                const avisos = dia.indisps.filter((i) => !i.diaInteiro || dia.horas > 0)
                 return (
                   <td
                     key={d}
-                    className={`${dia.horas ? 'trab' : ''} ${!dia.horas && indispTotal ? 'indisp-dia' : ''} ${fimDeSemana(d) ? 'fds' : ''}`}
+                    className={`${dia.horas ? 'trab' : ''} ${!dia.horas && indispTotal ? 'indisp-dia' : ''} ${fimDeSemana(d) ? 'fds' : ''} ${avisos.length ? 'com-aviso' : ''}`}
                     onClick={() => abrirDia(d)}
                     title={
                       dia.horas
@@ -165,6 +168,7 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario }: PlanilhaProps
                       </div>
                     ))}
                     {!dia.horas && indispTotal && <small>{dia.indisps.find((i) => i.diaInteiro)?.motivo || 'Indisp.'}</small>}
+                    {avisos.length > 0 && <AvisoIndisp indisps={avisos} />}
                   </td>
                 )
               })}
