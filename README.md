@@ -53,6 +53,12 @@ Botão **📝 Help Desk** no rodapé do menu (só na Administração):
   Podem ser fixados (amarelo) e marcados como resolvidos (verde, vão para o fim da lista).
   Cada um exclui as próprias mensagens; o desenvolvedor pode excluir qualquer uma.
 
+### Celular
+
+Em telas pequenas, o menu lateral dá lugar a uma **barra inferior** (Contas, Escala, Help Desk e
+Acesso) cujas abas abrem **bandejas** com os submenus, e a uma barra superior com o nome da tela.
+As tabelas viram cartões, e no Help Desk a conversa abre em tela cheia.
+
 ## Como rodar
 
 ```bash

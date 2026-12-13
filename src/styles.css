@@ -233,7 +233,7 @@ input:focus, select:focus { outline: 2px solid #e2b89d; border-color: var(--marc
   display: grid;
   place-items: center;
   padding: 16px;
-  z-index: 10;
+  z-index: 55;
 }
 .modal {
   background: var(--superficie);
@@ -333,12 +333,9 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 
 @media (max-width: 760px) {
   .app { flex-direction: column; }
-  .marca { padding-bottom: 10px; }
-  .marca img { max-width: 180px; }
-  .menu { width: auto; padding: 12px; position: static; height: auto; }
-  .menu-rodape { margin-top: 12px; }
-  .conteudo { padding: 18px 14px; }
-  .tabela { display: block; overflow-x: auto; }
+  /* No celular a navegação fica nas barras superior e inferior (MenuCelular) */
+  .menu { display: none; }
+  .conteudo { padding: calc(64px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom)); }
   .col-nome { min-width: 130px; }
   .pagina-topo { flex-direction: column; }
   .grade-2 { grid-template-columns: 1fr; }
@@ -558,11 +555,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-titulo:focus { outline: none; }
 .nota-editor footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--borda); background: #fbf9f6; }
 .nota-placeholder { align-items: center; justify-content: center; gap: 12px; color: var(--texto-suave); }
-@media (max-width: 760px) {
-  .notas { grid-template-columns: 1fr; height: auto; }
-  .notas-lista { max-height: 240px; }
-  .nota-editor { min-height: 360px; }
-}
+
 .menu-rodape .creditos { margin: 18px -4px 0; font-size: 0.6rem; opacity: 0.5; text-align: center; white-space: nowrap; }
 
 /* Caixa da Administração (logado) */
@@ -748,4 +741,172 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 @media (max-width: 760px) {
   .planilha-mes .col-nome { min-width: 100px; max-width: 120px; white-space: normal; }
   .planilha-mes .col-nome .sub { display: none; }
+}
+
+/* ---------- Navegação no celular ---------- */
+.topo-celular, .abas-celular { display: none; }
+@media (max-width: 760px) {
+  .topo-celular {
+    display: flex; align-items: center; gap: 12px; position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+    padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: #3a1d0b; color: #f6ecde;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+  .topo-celular img { height: 30px; width: auto; }
+  .topo-titulo { font-weight: 700; font-size: 1rem; margin-left: auto; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .abas-celular {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: #3a1d0b; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.18);
+  }
+  .aba {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
+    border: 0; background: none; color: #d9c7b5; font: inherit; cursor: pointer; border-radius: 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aba-icone { position: relative; font-size: 1.3rem; line-height: 1; }
+  .aba-rotulo { font-size: 0.7rem; font-weight: 600; }
+  .aba.atual { color: #fff; background: rgba(255, 255, 255, 0.1); }
+  .aba.atual .aba-rotulo { color: #f2c08f; }
+  .aba.aberta { background: var(--marca); color: #fff; }
+  .aba-alerta {
+    position: absolute; top: -6px; right: -12px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+    background: var(--atrasada); color: #fff; font-size: 0.62rem; font-weight: 700; line-height: 17px; text-align: center;
+  }
+
+  .bandeja-fundo { position: fixed; inset: 0; z-index: 35; background: rgba(20, 10, 4, 0.45); animation: bandeja-fade 0.15s ease-out; }
+  .bandeja {
+    position: absolute; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom));
+    background: #fffaf4; border-radius: 18px 18px 0 0; padding: 8px 14px 10px; max-height: 70vh; overflow-y: auto;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25); animation: bandeja-sobe 0.18s ease-out;
+  }
+  .bandeja-alca { width: 40px; height: 4px; border-radius: 4px; background: #d8cbbd; margin: 2px auto 10px; }
+  .bandeja-titulo { margin: 0 4px 8px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
+  .bandeja-item {
+    display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 14px 14px; margin-bottom: 6px;
+    border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); font: inherit; font-size: 1rem;
+    color: var(--texto); text-align: left; cursor: pointer;
+  }
+  .bandeja-item.ativo { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 600; }
+  .bandeja-item.sair { color: var(--atrasada); }
+  .bandeja-sync { background: #3a1d0b; border-radius: 12px; padding: 6px; margin-bottom: 8px; color: #f6ecde; }
+  .bandeja-sync .sync { margin-bottom: 0; }
+  .bandeja-creditos { margin: 8px 0 0; text-align: center; font-size: 0.66rem; color: var(--texto-suave); }
+}
+@keyframes bandeja-sobe { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bandeja-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Tabelas viram cartões no celular ---------- */
+@media (max-width: 760px) {
+  .tabela.cartoes-celular, .tabela.cartoes-celular tbody, .tabela.cartoes-celular tfoot { display: block; border: 0; background: none; overflow: visible; }
+  .tabela.cartoes-celular thead { display: none; }
+  .tabela.cartoes-celular tr {
+    display: flex; flex-direction: column; margin-bottom: 10px; overflow: hidden;
+    background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
+  }
+  .tabela.cartoes-celular td {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 5px 14px; border: 0; text-align: right; box-shadow: none !important;
+  }
+  .tabela.cartoes-celular td.num { text-align: right; }
+  .tabela.cartoes-celular td[data-rotulo]::before {
+    content: attr(data-rotulo); flex-shrink: 0; text-align: left;
+    font-size: 0.74rem; font-weight: 600; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .tabela.cartoes-celular td > * { min-width: 0; }
+  /* Título do cartão (ex.: credor, nome) */
+  .tabela.cartoes-celular td.cartao-titulo {
+    order: -1; display: block; text-align: left; padding: 12px 14px 4px; font-size: 1.02rem; font-weight: 700;
+  }
+  .tabela.cartoes-celular td.cartao-titulo .sub { font-weight: 400; }
+  /* Botões no rodapé do cartão */
+  .tabela.cartoes-celular td.acoes {
+    justify-content: flex-start; flex-wrap: wrap; gap: 6px; padding: 10px 14px 12px; margin-top: 4px;
+    border-top: 1px solid var(--borda); text-align: left; white-space: normal;
+  }
+  .tabela.cartoes-celular td.acoes .btn { margin: 0; flex: 1 1 auto; padding: 9px 12px; font-size: 0.88rem; }
+  .tabela.cartoes-celular td:empty { display: none; }
+  /* Situação da conta: barra colorida na lateral do cartão */
+  .tabela.cartoes-celular tr.linha-atrasada { border-left: 6px solid var(--atrasada); }
+  .tabela.cartoes-celular tr.linha-proxima { border-left: 6px solid var(--proxima); }
+  .tabela.cartoes-celular tr.linha-paga { border-left: 6px solid var(--paga); }
+  .tabela.cartoes-celular .marcas-conta { justify-content: flex-end; }
+  .tabela.cartoes-celular tfoot tr { background: #fbf9f6; }
+}
+
+/* ---------- Help Desk no celular: lista ou conversa em tela cheia ---------- */
+.notas-painel { display: flex; flex-direction: column; min-height: 0; }
+.notas-painel > .nota-editor { flex: 1; min-height: 0; }
+.voltar-celular { display: none; }
+@media (max-width: 760px) {
+  .notas { grid-template-columns: 1fr; height: auto; min-height: 0; }
+  .notas-lista { max-height: none; overflow: visible; }
+  .notas.com-selecao .notas-lista { display: none; }
+  .notas:not(.com-selecao) .notas-painel { display: none; }
+  .helpdesk.com-selecao .pagina-topo { display: none; }
+  .voltar-celular {
+    display: inline-flex; align-self: flex-start; margin-bottom: 8px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--borda); background: var(--superficie); font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--marca);
+  }
+  .notas-painel > .nota-editor { flex: none; height: calc(100dvh - 172px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .chat-topo { padding: 8px 10px; }
+  .chat-titulo { flex-basis: 100%; white-space: normal; }
+  .chat-topo .botoes { width: 100%; justify-content: flex-start; }
+  .chat-mensagens { padding: 10px; }
+  .chat-balao { max-width: 88%; }
+  .chat-excluir { opacity: 0.5; }
+  .chat-dica { display: none; }
+}
+
+/* ---------- Ajustes gerais do celular ---------- */
+.modal { max-height: calc(100dvh - 32px); overflow-y: auto; }
+@media (max-width: 760px) {
+  /* iPhone não dá zoom ao tocar em campos com letra de 16px ou mais */
+  input, select, textarea, .chat-envio textarea { font-size: 16px; }
+  .modal-fundo { padding: 10px; align-items: end; }
+  .modal { padding: 16px; border-radius: 16px; max-height: calc(100dvh - 20px - env(safe-area-inset-top)); }
+  .pagina-topo { gap: 10px; margin-bottom: 14px; }
+  .pagina-topo h1 { font-size: 1.3rem; }
+  .pagina-topo .botoes { width: 100%; justify-content: stretch; }
+  .pagina-topo .botoes .btn, .pagina-topo > .btn { flex: 1; }
+  .seletor-mes { gap: 8px; }
+  .seletor-mes strong { min-width: 0; flex: 1; font-size: 0.98rem; }
+  .barra-filtros { flex-wrap: wrap; }
+  .barra-filtros input, .barra-filtros select { max-width: none; flex: 1 1 100%; }
+  .barra-contas .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; width: 100%; }
+  .barra-contas .chip { flex-shrink: 0; }
+  .filtro-categoria, .filtro-func { width: 100%; min-width: 0; }
+  .cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cartao { padding: 10px 12px; }
+  .cartao strong { font-size: 1.05rem; }
+  .painel { padding: 14px 12px; }
+  .grade-minimos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .legenda { gap: 8px 14px; }
+
+  /* Funcionamento: dia da semana em duas linhas */
+  .tabela-semana, .tabela-semana tbody { display: block; }
+  .tabela-semana tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--borda); padding: 8px 10px; }
+  .tabela-semana tr:last-child { border-bottom: 0; }
+  .tabela-semana td { display: block; width: auto !important; padding: 0 !important; border: 0; }
+  .tabela-semana td:nth-child(3) { grid-column: 1 / -1; margin-top: 6px; }
+  .horario { max-width: none; }
+  .horario select { flex: 1; }
+
+  /* Relatório A4: reduzido para caber na tela (a impressão continua em A4) */
+  .folha-a4 { zoom: 0.46; margin: 12px auto; }
+  .relatorio-barra { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .relatorio-barra .botoes { width: 100%; }
+  .relatorio-barra .botoes .btn { flex: 1; }
+}
+@media print { .folha-a4 { zoom: 1 !important; } }
+@media (max-width: 760px) {
+  /* Cartões: rótulo à esquerda, conteúdo (vários itens) agrupado à direita */
+  .tabela.cartoes-celular td[data-rotulo] { flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: 6px; row-gap: 2px; }
+  .tabela.cartoes-celular td[data-rotulo]::before { margin-right: auto; }
+  .tabela.cartoes-celular td[data-rotulo] > .sub, .tabela.cartoes-celular td[data-rotulo] > div { flex-basis: 100%; text-align: right; }
+  .tabela.cartoes-celular .marcas-conta { flex-basis: auto !important; }
+  /* Seletor de mês/dia: navegação numa linha, calendário na linha de baixo */
+  .seletor-mes input[type='date'], .seletor-mes input[type='month'] { order: 10; flex: 1 1 100%; }
+  .seletor-mes .info-horario { order: 11; }
+  .seletor-mes .espaco { display: none; }
 }

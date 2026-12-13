@@ -64,7 +64,7 @@ export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
       {lista.length === 0 ? (
         <div className="vazio">{funcionarios.length === 0 ? 'Nenhum funcionário cadastrado ainda.' : 'Nenhum funcionário encontrado.'}</div>
       ) : (
-        <table className="tabela">
+        <table className="tabela cartoes-celular">
           <thead>
             <tr>
               <th>Nome</th>
@@ -77,12 +77,12 @@ export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
           <tbody>
             {lista.map((f) => (
               <tr key={f.id} className={f.ativo ? '' : 'linha-inativa'}>
-                <td>{f.nome}</td>
-                <td>{f.cargo || <span className="sub">—</span>}</td>
-                <td>
+                <td className="cartao-titulo">{f.nome}</td>
+                <td data-rotulo="Função">{f.cargo || <span className="sub">—</span>}</td>
+                <td data-rotulo="Situação">
                   <span className={`badge ${f.ativo ? 'paga' : 'aberta'}`}>{f.ativo ? 'Ativo' : 'Inativo'}</span>
                 </td>
-                <td className="num">{indispFuturas.get(f.id) ?? 0}</td>
+                <td data-rotulo="Indisponibilidades futuras" className="num">{indispFuturas.get(f.id) ?? 0}</td>
                 <td className="acoes">
                   <button
                     className="btn pequeno"

@@ -71,7 +71,7 @@ export function IndisponibilidadesPage({ escala }: { escala: DadosEscala }) {
       ) : lista.length === 0 ? (
         <div className="vazio">Nenhuma indisponibilidade encontrada.</div>
       ) : (
-        <table className="tabela">
+        <table className="tabela cartoes-celular">
           <thead>
             <tr>
               <th>Funcionário</th>
@@ -83,13 +83,13 @@ export function IndisponibilidadesPage({ escala }: { escala: DadosEscala }) {
           <tbody>
             {lista.map((i) => (
               <tr key={i.id}>
-                <td>{nomePorId.get(i.funcionarioId) ?? '—'}</td>
-                <td>
+                <td className="cartao-titulo">{nomePorId.get(i.funcionarioId) ?? '—'}</td>
+                <td data-rotulo="Período">
                   {i.diasSemana?.length ? <span className="badge semanal">Semanal</span> : null}{' '}
                   <span className={`badge ${i.diaInteiro ? 'atrasada' : 'proxima'}`}>{i.diaInteiro ? 'Dia inteiro' : 'Parcial'}</span>{' '}
                   {descreverIndisponibilidade(i)}
                 </td>
-                <td>{i.motivo || <span className="sub">—</span>}</td>
+                <td data-rotulo="Motivo">{i.motivo || <span className="sub">—</span>}</td>
                 <td className="acoes">
                   <button
                     className="btn pequeno"

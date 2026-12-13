@@ -74,7 +74,7 @@ export function FornecedoresPage({ dados }: { dados: Dados }) {
           {fornecedores.length === 0 ? 'Nenhum credor cadastrado ainda.' : 'Nenhum credor encontrado.'}
         </div>
       ) : (
-        <table className="tabela">
+        <table className="tabela cartoes-celular">
           <thead>
             <tr>
               <th>Nome</th>
@@ -86,11 +86,11 @@ export function FornecedoresPage({ dados }: { dados: Dados }) {
           <tbody>
             {filtrados.map((f) => (
               <tr key={f.id}>
-                <td>{f.nome}</td>
-                <td>
+                <td className="cartao-titulo">{f.nome}</td>
+                <td data-rotulo="Categoria">
                   <span className="tag">{nomeCategoria.get(f.categoriaId) ?? '—'}</span>
                 </td>
-                <td className="num">{contasPorFornecedor.get(f.id) ?? 0}</td>
+                <td data-rotulo="Contas" className="num">{contasPorFornecedor.get(f.id) ?? 0}</td>
                 <td className="acoes">
                   <button className="btn pequeno" onClick={() => abrirEdicao(f)}>
                     Editar

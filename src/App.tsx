@@ -4,6 +4,7 @@ import { usandoSupabase } from './data/supabase/cliente'
 import { Modal } from './components/Modal'
 import { AlterarSenhaForm, EntrarForm } from './components/SenhaForms'
 import { IndicadorSync } from './components/IndicadorSync'
+import { MenuCelular } from './components/MenuCelular'
 import { useAoVoltar } from './data/useAoVoltar'
 import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
@@ -45,6 +46,8 @@ interface ItemMenu {
 interface GrupoMenu {
   id: string
   rotulo: string
+  /** Nome na barra do celular */
+  rotuloCurto: string
   icone: string
   itens: ItemMenu[]
 }
@@ -143,6 +146,7 @@ export function App() {
     {
       id: 'financeiro',
       rotulo: 'Contas e Credores',
+      rotuloCurto: 'Contas',
       icone: '💰',
       itens: [
         { id: 'contas', rotulo: 'Contas', alerta: alertasContas },
@@ -153,6 +157,7 @@ export function App() {
     {
       id: 'escala',
       rotulo: 'Escala',
+      rotuloCurto: 'Escala',
       icone: '🗓',
       itens: [
         { id: 'escala-dia', rotulo: 'Escala diária', alerta: faltaHoje },
@@ -181,6 +186,13 @@ export function App() {
       else n.add(id)
       return n
     })
+
+  const tituloPagina =
+    pagina === 'anotacoes'
+      ? 'Help Desk'
+      : pagina === 'funcionamento'
+        ? 'Funcionamento'
+        : (todosGrupos.flatMap((g) => g.itens).find((i) => i.id === pagina)?.rotulo ?? '')
 
   function renderPagina() {
     if (verificandoAcesso || dados.carregando || escala.carregando) return <p className="sub">Carregando…</p>
@@ -323,6 +335,20 @@ export function App() {
           <p className="creditos">2026 - v{__VERSAO__} - Desenvolvido por Armindo Neto</p>
         </div>
       </aside>
+      <MenuCelular
+        grupos={grupos}
+        pagina={pagina}
+        tituloPagina={tituloPagina}
+        irPara={(id) => setPagina(id as Pagina)}
+        perfil={perfil}
+        entrar={alternarAdmin}
+        sair={alternarAdmin}
+        alterarSenha={() => setModalSenha('alterar')}
+        sincronizar={() => {
+          dados.recarregar()
+          escala.recarregar()
+        }}
+      />
       <main className="conteudo">{renderPagina()}</main>
 
       <Modal titulo="Entrar na Administração" aberto={modalSenha === 'entrar'} onFechar={() => setModalSenha(null)}>

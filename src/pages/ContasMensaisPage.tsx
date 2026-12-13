@@ -59,7 +59,7 @@ export function ContasMensaisPage({ dados }: { dados: Dados }) {
           Nenhuma conta mensal ainda. Use <strong>+ Nova conta mensal</strong> ou escolha <strong>Todo mês</strong> ao lançar uma conta.
         </div>
       ) : (
-        <table className="tabela">
+        <table className="tabela cartoes-celular">
           <thead>
             <tr>
               <th>Credor</th>
@@ -77,24 +77,24 @@ export function ContasMensaisPage({ dados }: { dados: Dados }) {
               const sit = situacao(r)
               return (
                 <tr key={r.id} className={sit === 'encerrada' ? 'linha-inativa' : ''}>
-                  <td>
+                  <td className="cartao-titulo">
                     {f?.nome ?? '—'}
                     {f && <div className="sub">{cat.get(f.categoriaId)}</div>}
                   </td>
-                  <td>{r.descricao || <span className="sub">—</span>}</td>
-                  <td className="num">
+                  <td data-rotulo="Descrição">{r.descricao || <span className="sub">—</span>}</td>
+                  <td data-rotulo="Valor" className="num">
                     {r.valorVariavel && <span className="sub">~ </span>}
                     {formatarMoeda(r.valor)}
                     {r.valorVariavel && <div className="sub">varia</div>}
                   </td>
-                  <td>
+                  <td data-rotulo="Vencimento">
                     {r.vencimentoVariavel ? '~ ' : ''}dia {r.diaVencimento}
                     {r.vencimentoVariavel && <div className="sub">varia</div>}
                   </td>
-                  <td>
+                  <td data-rotulo="Período">
                     {r.fim ? `${nomeMesCurto(r.inicio)} a ${nomeMesCurto(r.fim)}` : `desde ${nomeMesCurto(r.inicio)}`}
                   </td>
-                  <td>
+                  <td data-rotulo="Situação">
                     <span className={`badge ${sit === 'ativa' ? 'paga' : sit === 'futura' ? 'proxima' : 'aberta'}`}>
                       {sit === 'ativa' ? 'Ativa' : sit === 'futura' ? 'Começa depois' : 'Encerrada'}
                     </span>

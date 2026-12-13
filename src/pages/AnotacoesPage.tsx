@@ -68,7 +68,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
   const abertos = notas.filter((n) => !n.resolvida).length
 
   return (
-    <section>
+    <section className={`helpdesk ${selecionada ? 'com-selecao' : ''}`}>
       <header className="pagina-topo">
         <div>
           <h1>Help Desk</h1>
@@ -81,7 +81,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
         </button>
       </header>
 
-      <div className="notas">
+      <div className={`notas ${selecionada ? 'com-selecao' : ''}`}>
         <aside className="notas-lista">
           <input placeholder="Buscar nos chamados…" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <button
@@ -120,6 +120,10 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
           )}
         </aside>
 
+        <div className="notas-painel">
+          <button className="voltar-celular" onClick={() => setSelecionada(null)}>
+            ‹ Chamados
+          </button>
         {selecionada === 'atualizacoes' ? (
           <PainelAtualizacoes
             atualizacoes={atualizacoes}
@@ -152,6 +156,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
             </button>
           </div>
         )}
+        </div>
       </div>
     </section>
   )

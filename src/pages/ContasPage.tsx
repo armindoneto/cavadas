@@ -202,7 +202,7 @@ export function ContasPage({ dados }: { dados: Dados }) {
           {filtroCategoria ? ` na categoria ${categoriaPorId.get(filtroCategoria)}` : ''}.
         </div>
       ) : (
-        <table className="tabela">
+        <table className="tabela cartoes-celular">
           <thead>
             <tr>
               <th>Vencimento</th>
@@ -219,12 +219,12 @@ export function ContasPage({ dados }: { dados: Dados }) {
               const forn = fornecedorPorId.get(c.fornecedorId)
               return (
                 <tr key={c.id} className={`linha-${status}`}>
-                  <td>{formatarData(c.vencimento)}</td>
-                  <td>
+                  <td data-rotulo="Vencimento">{formatarData(c.vencimento)}</td>
+                  <td className="cartao-titulo">
                     {forn?.nome ?? '—'}
                     {forn && <div className="sub">{categoriaPorId.get(forn.categoriaId)}</div>}
                   </td>
-                  <td>
+                  <td data-rotulo="Descrição">
                     {c.descricao || (!c.recorrenciaId && !c.parcela && <span className="sub">—</span>)}
                     <div className="marcas-conta">
                       {c.recorrenciaId && <span className="marca-conta mensal" title="Conta mensal">🔁 Mensal</span>}
@@ -240,8 +240,8 @@ export function ContasPage({ dados }: { dados: Dados }) {
                       )}
                     </div>
                   </td>
-                  <td className="num">{formatarMoeda(c.valor)}</td>
-                  <td>
+                  <td data-rotulo="Valor" className="num">{formatarMoeda(c.valor)}</td>
+                  <td data-rotulo="Situação">
                     <span className={`badge ${status}`}>{rotuloStatus(c, hoje)}</span>
                     {c.pago && c.dataPagamento && <div className="sub">em {formatarData(c.dataPagamento)}</div>}
                     {c.pago && c.pagoPor && <div className="sub pago-por">por {c.pagoPor}</div>}

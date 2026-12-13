@@ -195,7 +195,7 @@ function DatasEspeciais({ config, executar }: { config: ConfigEscala; executar: 
       {lista.length === 0 ? (
         <div className="vazio">Nenhuma data especial em {ano}.</div>
       ) : (
-        <table className="tabela">
+        <table className="tabela cartoes-celular">
           <thead>
             <tr>
               <th>Data</th>
@@ -207,12 +207,12 @@ function DatasEspeciais({ config, executar }: { config: ConfigEscala; executar: 
           <tbody>
             {lista.map((e) => (
               <tr key={e.id} className={e.data < hoje ? 'linha-inativa' : ''}>
-                <td>
+                <td data-rotulo="Data">
                   <strong>{formatarData(e.data)}</strong>
                   <div className="sub">{nomeDiaSemana(e.data)}</div>
                 </td>
-                <td>{e.descricao}</td>
-                <td>
+                <td className="cartao-titulo">{e.descricao}</td>
+                <td data-rotulo="Horário">
                   <span className={`badge ${e.aberto ? 'proxima' : 'atrasada'}`}>{textoHorario(e)}</span>
                 </td>
                 <td className="acoes">
