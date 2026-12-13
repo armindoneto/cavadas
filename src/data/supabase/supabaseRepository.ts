@@ -102,6 +102,8 @@ const paraNota = (r: any): Nota => ({
   resolvida: !!r.resolvida,
   resolvidaEm: r.resolvida_em ?? null,
   fixada: !!r.fixada,
+  arquivada: !!r.arquivada,
+  arquivadaEm: r.arquivada_em ?? null,
   criadoEm: r.criado_em,
   atualizadoEm: r.atualizado_em,
 })
@@ -418,6 +420,10 @@ export const supabaseRepository: DataRepository = {
   },
   async removerNota(id) {
     ok(await db().from('notas').delete().eq('id', id))
+  },
+  async marcarNotaArquivada(id, arquivada) {
+    const mudancas = { arquivada, arquivada_em: arquivada ? new Date().toISOString() : null }
+    return paraNota(ok(await db().from('notas').update(mudancas).eq('id', id).select().single()))
   },
   async marcarNotaFixada(id, fixada) {
     return paraNota(ok(await db().from('notas').update({ fixada }).eq('id', id).select().single()))

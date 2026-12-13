@@ -153,8 +153,11 @@ export interface Nota {
   /** Marcada como resolvida (finalizada) */
   resolvida?: boolean
   resolvidaEm?: string | null
-  /** Fixada no topo da lista (destaque amarelo) */
+  /** Fixada no topo da lista */
   fixada?: boolean
+  /** Arquivado (só o desenvolvedor vê e arquiva) */
+  arquivada?: boolean
+  arquivadaEm?: string | null
   criadoEm: string
   /** Última atividade (nova mensagem, título...) */
   atualizadoEm: string

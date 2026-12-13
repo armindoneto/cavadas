@@ -14,7 +14,8 @@ const fmtDia = (iso: string) => {
   ontem.setDate(hoje.getDate() - 1)
   if (d.toDateString() === hoje.toDateString()) return 'Hoje'
   if (d.toDateString() === ontem.toDateString()) return 'Ontem'
-  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+  const t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
 const NOME_AUTOR = { admin: 'Administração', dev: 'Desenvolvedor' }
@@ -46,13 +47,22 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
     return m
   }, [mensagens])
 
+  // Arquivo: só o desenvolvedor vê (o banco nem envia os arquivados para a Administração)
+  const [verArquivo, setVerArquivo] = useState(false)
+  const ativas = useMemo(() => notas.filter((n) => !n.arquivada), [notas])
+  const arquivadas = useMemo(
+    () => notas.filter((n) => n.arquivada).sort((a, b) => (b.arquivadaEm ?? '').localeCompare(a.arquivadaEm ?? '')),
+    [notas],
+  )
+  const listaAtual = verArquivo ? arquivadas : ativas
+
   const filtradas = useMemo(() => {
     const b = busca.trim().toLowerCase()
-    if (!b) return notas
-    return notas.filter(
+    if (!b) return listaAtual
+    return listaAtual.filter(
       (n) => n.titulo.toLowerCase().includes(b) || (porChamado.get(n.id) ?? []).some((m) => m.texto.toLowerCase().includes(b)),
     )
-  }, [notas, busca, porChamado])
+  }, [listaAtual, busca, porChamado])
 
   const atual = notas.find((n) => n.id === selecionada)
   const temRascunho = Object.values(rascunhos).some((r) => r.trim())
@@ -65,7 +75,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
     return () => window.removeEventListener('beforeunload', antes)
   }, [temRascunho])
 
-  const abertos = notas.filter((n) => !n.resolvida).length
+  const abertos = ativas.filter((n) => !n.resolvida).length
 
   return (
     <section className={`helpdesk ${selecionada ? 'com-selecao' : ''}`}>
@@ -73,7 +83,8 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
         <div>
           <h1>Help Desk</h1>
           <p className="sub">
-            {abertos} chamado(s) aberto(s) · {notas.length - abertos} resolvido(s)
+            {abertos} chamado(s) aberto(s) · {ativas.length - abertos} resolvido(s)
+            {perfil === 'dev' && arquivadas.length > 0 && ` · ${arquivadas.length} arquivado(s)`}
           </p>
         </div>
         <button className="btn primario" onClick={() => setSelecionada('novo')}>
@@ -83,7 +94,23 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
 
       <div className={`notas ${selecionada ? 'com-selecao' : ''}`}>
         <aside className="notas-lista">
-          <input placeholder="Buscar nos chamados…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input
+            placeholder={verArquivo ? 'Buscar no arquivo…' : 'Buscar nos chamados…'}
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+          {perfil === 'dev' && (
+            <button
+              className={`btn-arquivo ${verArquivo ? 'ativo' : ''}`}
+              onClick={() => {
+                setVerArquivo((v) => !v)
+                setSelecionada(null)
+              }}
+            >
+              {verArquivo ? '‹ Voltar aos chamados' : `📦 Arquivo (${arquivadas.length})`}
+            </button>
+          )}
+          {!verArquivo && (
           <button
             className={`nota-item atualizacoes ${selecionada === 'atualizacoes' ? 'ativa' : ''}`}
             onClick={() => setSelecionada('atualizacoes')}
@@ -92,8 +119,17 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
             <span className="nota-previa">{atualizacoes.texto.split('\n').find((l) => l.trim()) ?? 'Nenhuma nota ainda'}</span>
             {atualizacoes.atualizadoEm && <small>Atualizado em {fmtDataHora(atualizacoes.atualizadoEm)}</small>}
           </button>
+          )}
           {filtradas.length === 0 ? (
-            <p className="sub notas-vazio">{notas.length ? 'Nenhum chamado encontrado.' : 'Nenhum chamado ainda.'}</p>
+            <p className="sub notas-vazio">
+              {verArquivo
+                ? arquivadas.length
+                  ? 'Nenhum chamado arquivado encontrado.'
+                  : 'Nenhum chamado arquivado.'
+                : ativas.length
+                  ? 'Nenhum chamado encontrado.'
+                  : 'Nenhum chamado ainda.'}
+            </p>
           ) : (
             filtradas.map((n) => {
               const msgs = porChamado.get(n.id) ?? []
@@ -101,7 +137,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
               return (
                 <button
                   key={n.id}
-                  className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.resolvida ? 'resolvida' : ''} ${n.fixada ? 'fixada' : ''}`}
+                  className={`nota-item ${n.id === selecionada ? 'ativa' : ''} ${n.arquivada ? 'arquivada' : `${n.resolvida ? 'resolvida' : ''} ${n.fixada ? 'fixada' : ''}`}`}
                   onClick={() => setSelecionada(n.id)}
                 >
                   <strong>
@@ -147,6 +183,7 @@ export function AnotacoesPage({ perfil }: { perfil: Perfil }) {
             setRascunho={(t) => setRascunhos((r) => ({ ...r, [atual.id]: t }))}
             recarregar={carregar}
             onExcluido={() => setSelecionada(null)}
+            onArquivado={() => setSelecionada(null)}
           />
         ) : (
           <div className="nota-editor nota-placeholder">
@@ -214,9 +251,10 @@ interface ConversaProps {
   setRascunho: (t: string) => void
   recarregar: () => Promise<void>
   onExcluido: () => void
+  onArquivado: () => void
 }
 
-function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, onExcluido }: ConversaProps) {
+function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, onExcluido, onArquivado }: ConversaProps) {
   const [editandoTitulo, setEditandoTitulo] = useState(false)
   const [titulo, setTitulo] = useState(nota.titulo)
   const [enviando, setEnviando] = useState(false)
@@ -267,15 +305,24 @@ function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, 
     onExcluido()
   }
 
+  async function alternarArquivo() {
+    if (!nota.arquivada && !confirm(`Arquivar o chamado "${nota.titulo || 'sem título'}"? Ele sai da lista e fica no Arquivo.`)) return
+    await acao(() => repo.marcarNotaArquivada(nota.id, !nota.arquivada))
+    onArquivado()
+  }
+
   async function excluirMensagem(m: NotaMensagem) {
     if (!confirm('Excluir esta mensagem?')) return
     await acao(() => repo.removerMensagem(m.id))
   }
 
   return (
-    <div className={`nota-editor chat ${nota.resolvida ? 'resolvida' : ''} ${nota.fixada ? 'fixada' : ''}`}>
-      {nota.fixada && <div className="nota-faixa-fixada">📌 Fixado no topo</div>}
-      {nota.resolvida && (
+    <div className={`nota-editor chat ${nota.arquivada ? 'arquivada' : `${nota.resolvida ? 'resolvida' : ''} ${nota.fixada ? 'fixada' : ''}`}`}>
+      {nota.arquivada && (
+        <div className="nota-faixa-arquivada">📦 Arquivado{nota.arquivadaEm ? ` em ${fmtDataHora(nota.arquivadaEm)}` : ''}</div>
+      )}
+      {!nota.arquivada && nota.fixada && <div className="nota-faixa-fixada">📌 Fixado no topo</div>}
+      {!nota.arquivada && nota.resolvida && (
         <div className="nota-faixa-resolvida">✓ Resolvido{nota.resolvidaEm ? ` em ${fmtDataHora(nota.resolvidaEm)}` : ''}</div>
       )}
 
@@ -302,6 +349,13 @@ function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, 
           </h2>
         )}
         <div className="botoes">
+          {perfil === 'dev' && (
+            <button className="btn pequeno" onClick={alternarArquivo} title={nota.arquivada ? 'Voltar o chamado para a lista' : 'Mover para o Arquivo'}>
+              {nota.arquivada ? '📤 Desarquivar' : '📦 Arquivar'}
+            </button>
+          )}
+          {!nota.arquivada && (
+          <>
           <button className={`btn pequeno ${nota.fixada ? '' : 'btn-fixar'}`} onClick={() => acao(() => repo.marcarNotaFixada(nota.id, !nota.fixada))}>
             {nota.fixada ? 'Desafixar' : '📌 Fixar'}
           </button>
@@ -311,6 +365,8 @@ function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, 
           >
             {nota.resolvida ? '↺ Reabrir' : '✓ Resolvido'}
           </button>
+          </>
+          )}
           <button className="btn pequeno perigo" onClick={excluirChamado}>
             Excluir
           </button>
@@ -348,6 +404,10 @@ function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, 
         <div ref={fim} />
       </div>
 
+      {nota.arquivada ? (
+        <p className="chat-arquivado">Chamado arquivado. Desarquive para enviar mensagens.</p>
+      ) : (
+      <>
       <div className="chat-envio">
         <textarea
           placeholder={nota.resolvida ? 'Chamado resolvido. Escreva para adicionar uma mensagem…' : 'Escreva uma mensagem…'}
@@ -362,6 +422,8 @@ function Conversa({ nota, perfil, mensagens, rascunho, setRascunho, recarregar, 
         </button>
       </div>
       <p className="chat-dica">Enter envia · Shift+Enter quebra a linha</p>
+      </>
+      )}
     </div>
   )
 }

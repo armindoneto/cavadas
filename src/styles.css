@@ -671,7 +671,7 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-editor.resolvida .chat-mensagens { background: #f3fbf6; }
 .nota-editor.fixada .chat-mensagens { background: #f3f8fd; }
 .chat-aberto { text-align: center; font-size: 0.75rem; color: var(--texto-suave); margin: 0 0 4px; }
-.chat-dia { align-self: center; font-size: 0.72rem; font-weight: 600; color: var(--texto-suave); background: #efe8de; border-radius: 999px; padding: 2px 10px; margin: 8px 0 2px; text-transform: capitalize; }
+.chat-dia { align-self: center; font-size: 0.72rem; font-weight: 600; color: var(--texto-suave); background: #efe8de; border-radius: 999px; padding: 2px 10px; margin: 8px 0 2px; }
 .chat-msg { display: flex; justify-content: flex-end; align-items: flex-start; gap: 4px; }
 .chat-balao { max-width: 78%; background: #f3e1d2; border: 1px solid #e7c9b0; border-radius: 14px 14px 4px 14px; padding: 8px 12px 4px; }
 .chat-balao p { margin: 0; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
@@ -910,3 +910,18 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .seletor-mes .info-horario { order: 11; }
   .seletor-mes .espaco { display: none; }
 }
+
+/* Help Desk: arquivo */
+.btn-arquivo {
+  border: 1px dashed #b9aea2; background: #f3efe9; color: #5b4c40; border-radius: 10px; padding: 7px 10px;
+  font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.btn-arquivo:hover { background: #ece6dd; }
+.btn-arquivo.ativo { border-style: solid; background: #5b4c40; color: #fff; }
+.nota-item.arquivada { background: #f3f1ee; border-color: #d9d2c8; }
+.nota-item.arquivada strong { color: #6b6158; }
+.nota-item.arquivada.ativa { border-color: #8a7d72; box-shadow: inset 3px 0 0 #8a7d72; }
+.nota-editor.arquivada { border-color: #cfc6bb; }
+.nota-editor.arquivada .chat-mensagens { background: #f6f4f1; }
+.nota-faixa-arquivada { background: #6b6158; color: #fff; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
+.chat-arquivado { margin: 0; padding: 12px 16px; border-top: 1px solid var(--borda); background: #f3f1ee; color: var(--texto-suave); font-size: 0.88rem; text-align: center; }

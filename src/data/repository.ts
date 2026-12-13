@@ -125,6 +125,8 @@ export interface NotasRepository {
   marcarNotaResolvida(id: string, resolvida: boolean): Promise<Nota>
   /** Fixa ou desafixa a nota no topo da lista */
   marcarNotaFixada(id: string, fixada: boolean): Promise<Nota>
+  /** Arquiva ou desarquiva o chamado (só o desenvolvedor) */
+  marcarNotaArquivada(id: string, arquivada: boolean): Promise<Nota>
 }
 
 export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository

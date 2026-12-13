@@ -56,6 +56,10 @@ export const localNotasRepository: NotasRepository = {
     return alterarNota(id, (n) => ({ ...n, resolvida, resolvidaEm: resolvida ? agora() : null }))
   },
 
+  async marcarNotaArquivada(id, arquivada) {
+    return alterarNota(id, (n) => ({ ...n, arquivada, arquivadaEm: arquivada ? agora() : null }))
+  },
+
   async marcarNotaFixada(id, fixada) {
     return alterarNota(id, (n) => ({ ...n, fixada }))
   },
