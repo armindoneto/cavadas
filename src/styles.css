@@ -925,3 +925,39 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 .nota-editor.arquivada .chat-mensagens { background: #f6f4f1; }
 .nota-faixa-arquivada { background: #6b6158; color: #fff; font-size: 0.82rem; font-weight: 700; padding: 6px 18px; }
 .chat-arquivado { margin: 0; padding: 12px 16px; border-top: 1px solid var(--borda); background: #f3f1ee; color: var(--texto-suave); font-size: 0.88rem; text-align: center; }
+
+/* Escala mensal: período e total por semana */
+.modo-escala { max-width: 240px; margin-bottom: 10px; }
+.periodo { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.periodo label { display: flex; flex-direction: column; gap: 3px; font-size: 0.78rem; font-weight: 600; color: var(--texto-suave); }
+.periodo input { width: auto; }
+.periodo .chips { margin: 0; }
+.check.por-semana { font-weight: 600; }
+.aviso-periodo { margin: -4px 0 10px; font-size: 0.82rem; color: var(--proxima); }
+.planilha-mes th.col-semana, .planilha-mes td.col-semana {
+  background: #efe3d4; border-left: 2px solid #d9c2a8; border-right: 2px solid #d9c2a8; min-width: 64px; cursor: default;
+}
+.planilha-mes th.col-semana { font-size: 0.68rem; color: var(--marca-escura); }
+.planilha-mes th.col-semana span { color: var(--marca-escura); font-weight: 700; text-transform: uppercase; font-size: 0.62rem; }
+.planilha-mes td.col-semana strong { color: var(--marca-escura); }
+.planilha-mes td.col-semana:hover { outline: none !important; }
+.planilha-mes th.col-total { font-size: 0.66rem; color: var(--texto-suave); }
+.planilha-mes th.col-total span { display: block; font-size: 0.78rem; color: var(--texto); font-weight: 700; }
+.calendario.com-semana { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(56px, 0.6fr); }
+.cal-semana {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 8px; background: #efe3d4; border: 1px solid #d9c2a8; color: var(--marca-escura);
+}
+.cal-semana strong { font-size: 1.05rem; }
+.cal-semana span { font-size: 0.68rem; }
+@media (max-width: 760px) {
+  .modo-escala { max-width: none; }
+  .periodo { width: 100%; }
+  .periodo label { flex: 1 1 0; min-width: 0; }
+  .periodo input { width: 100%; }
+  .periodo .chips { width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .periodo .chip { flex-shrink: 0; }
+  .calendario.com-semana { grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; }
+  .cal-semana span { display: none; }
+  .cal-semana strong { font-size: 0.8rem; }
+}

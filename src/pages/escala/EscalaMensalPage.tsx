@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { DadosEscala } from '../../data/useEscala'
 import type { Funcionario, Indisponibilidade } from '../../types'
 import { AvisoIndisp } from '../../components/AvisoIndisp'
@@ -29,6 +29,28 @@ function diasDoMes(mes: string): string[] {
   return Array.from({ length: total }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`)
 }
 
+/** Dias de `de` até `ate` (inclusive), no máximo `limite` dias */
+function diasEntre(de: string, ate: string, limite = 93): string[] {
+  const dias: string[] = []
+  for (let d = de; d <= ate && dias.length < limite; d = deslocarDia(d, 1)) dias.push(d)
+  return dias
+}
+
+/** Agrupa os dias por semana (segunda a domingo) */
+function semanasDe(dias: string[]): string[][] {
+  const grupos: string[][] = []
+  for (const d of dias) {
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo && inicioDaSemana(ultimo[0]) === inicioDaSemana(d)) ultimo.push(d)
+    else grupos.push([d])
+  }
+  return grupos
+}
+
+const fmtCurto = (d: string) => parseData(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+const ultimoDiaDoMes = (mes: string) => diasDoMes(mes).slice(-1)[0]
+const CHAVE_POR_SEMANA = 'cavadas:escala-por-semana'
+
 const fimDeSemana = (d: string) => [0, 6].includes(parseData(d).getDay())
 const hh = (hm: string) => hm.slice(0, 2)
 
@@ -49,7 +71,25 @@ function montarDias(escala: DadosEscala, f: Funcionario, dias: string[]): Map<st
 export function EscalaMensalPage({ escala, abrirDia }: Props) {
   const [mes, setMes] = useState(mesAtual())
   const [filtro, setFiltro] = useState('')
-  const dias = useMemo(() => diasDoMes(mes), [mes])
+  // Mês inteiro ou um período escolhido (De / Até)
+  const [modo, setModo] = useState<'mes' | 'periodo'>('mes')
+  const [de, setDe] = useState(`${mesAtual()}-01`)
+  const [ate, setAte] = useState(ultimoDiaDoMes(mesAtual()))
+  // Total por semana (a escolha fica salva neste aparelho)
+  const [porSemana, setPorSemana] = useState(() => localStorage.getItem(CHAVE_POR_SEMANA) === '1')
+  useEffect(() => localStorage.setItem(CHAVE_POR_SEMANA, porSemana ? '1' : '0'), [porSemana])
+
+  const periodoValido = modo === 'mes' || (!!de && !!ate && de <= ate)
+  const dias = useMemo(() => (modo === 'mes' ? diasDoMes(mes) : periodoValido ? diasEntre(de, ate) : []), [modo, mes, de, ate, periodoValido])
+  const periodoCortado = modo === 'periodo' && periodoValido && dias[dias.length - 1] !== ate
+  const rotuloTotal = modo === 'mes' ? 'no mês' : 'no período'
+
+  function usarPeriodo(inicio: string, fim: string) {
+    setModo('periodo')
+    setDe(inicio)
+    setAte(fim)
+  }
+  const segunda = inicioDaSemana(hojeISO())
 
   const linhas = useMemo(
     () =>
@@ -73,20 +113,62 @@ export function EscalaMensalPage({ escala, abrirDia }: Props) {
         </div>
       </header>
 
+      <div className="segmentado modo-escala">
+        <button className={modo === 'mes' ? 'ativo' : ''} onClick={() => setModo('mes')}>
+          Mês
+        </button>
+        <button
+          className={modo === 'periodo' ? 'ativo' : ''}
+          onClick={() => (modo === 'periodo' ? null : usarPeriodo(`${mes}-01`, ultimoDiaDoMes(mes)))}
+        >
+          Período
+        </button>
+      </div>
+
       <div className="seletor-mes">
-        <button className="btn" onClick={() => setMes(deslocarMes(mes, -1))} aria-label="Mês anterior">
-          ‹
-        </button>
-        <strong>{nomeDoMes(mes)}</strong>
-        <button className="btn" onClick={() => setMes(deslocarMes(mes, 1))} aria-label="Próximo mês">
-          ›
-        </button>
-        {mes !== mesAtual() && (
-          <button className="btn link" onClick={() => setMes(mesAtual())}>
-            Mês atual
-          </button>
+        {modo === 'mes' ? (
+          <>
+            <button className="btn" onClick={() => setMes(deslocarMes(mes, -1))} aria-label="Mês anterior">
+              ‹
+            </button>
+            <strong>{nomeDoMes(mes)}</strong>
+            <button className="btn" onClick={() => setMes(deslocarMes(mes, 1))} aria-label="Próximo mês">
+              ›
+            </button>
+            {mes !== mesAtual() && (
+              <button className="btn link" onClick={() => setMes(mesAtual())}>
+                Mês atual
+              </button>
+            )}
+          </>
+        ) : (
+          <div className="periodo">
+            <label>
+              De
+              <input type="date" value={de} onChange={(e) => setDe(e.target.value)} />
+            </label>
+            <label>
+              Até
+              <input type="date" value={ate} min={de} onChange={(e) => setAte(e.target.value)} />
+            </label>
+            <div className="chips">
+              <button className="chip" onClick={() => usarPeriodo(segunda, deslocarDia(segunda, 6))}>
+                Esta semana
+              </button>
+              <button className="chip" onClick={() => usarPeriodo(deslocarDia(segunda, 7), deslocarDia(segunda, 13))}>
+                Próxima semana
+              </button>
+              <button className="chip" onClick={() => usarPeriodo(hojeISO(), deslocarDia(hojeISO(), 14))}>
+                Próximos 15 dias
+              </button>
+            </div>
+          </div>
         )}
         <span className="espaco" />
+        <label className="check por-semana">
+          <input type="checkbox" checked={porSemana} onChange={(e) => setPorSemana(e.target.checked)} />
+          Total por semana
+        </label>
         <select className="filtro-func" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
           <option value="">Todos os funcionários</option>
           {linhas.map((l) => (
@@ -97,12 +179,18 @@ export function EscalaMensalPage({ escala, abrirDia }: Props) {
         </select>
       </div>
 
+      {periodoCortado && (
+        <p className="aviso-periodo">Mostrando os primeiros {dias.length} dias do período (até {formatarData(dias[dias.length - 1])}).</p>
+      )}
+
       {linhas.length === 0 ? (
         <div className="vazio">Nenhum funcionário cadastrado.</div>
+      ) : !periodoValido ? (
+        <div className="vazio">Escolha um período válido: a data final deve ser igual ou depois da inicial.</div>
       ) : selecionado ? (
-        <CalendarioFuncionario mes={mes} dias={dias} linha={selecionado} abrirDia={abrirDia} />
+        <CalendarioFuncionario dias={dias} linha={selecionado} abrirDia={abrirDia} porSemana={porSemana} rotuloTotal={rotuloTotal} />
       ) : (
-        <PlanilhaGeral dias={dias} linhas={linhas} abrirDia={abrirDia} verFuncionario={setFiltro} />
+        <PlanilhaGeral dias={dias} linhas={linhas} abrirDia={abrirDia} verFuncionario={setFiltro} porSemana={porSemana} rotuloTotal={rotuloTotal} />
       )}
     </section>
   )
@@ -115,28 +203,47 @@ interface PlanilhaProps {
   linhas: { f: Funcionario; porDia: Map<string, DiaFuncionario>; total: number }[]
   abrirDia: (d: string) => void
   verFuncionario: (id: string) => void
+  porSemana: boolean
+  rotuloTotal: string
 }
 
-function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario }: PlanilhaProps) {
+function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotuloTotal }: PlanilhaProps) {
   const hoje = hojeISO()
+  const semanas = semanasDe(dias)
+  const horasNaSemana = (porDia: Map<string, DiaFuncionario>, semana: string[]) =>
+    semana.reduce((s, d) => s + (porDia.get(d)?.horas ?? 0), 0)
   return (
     <div className="grade-escala-wrap">
       <table className="planilha-mes">
         <thead>
           <tr>
             <th className="col-nome">Funcionário</th>
-            {dias.map((d) => (
-              <th
-                key={d}
-                className={`${fimDeSemana(d) ? 'fds' : ''} ${d === hoje ? 'hoje' : ''}`}
-                onClick={() => abrirDia(d)}
-                title={`${nomeDiaSemana(d)}, ${formatarData(d)}`}
-              >
-                <span>{nomeDiaSemana(d, 'short')}</span>
-                {d.slice(8)}
-              </th>
+            {semanas.map((semana) => (
+              <Fragment key={semana[0]}>
+                {semana.map((d) => (
+                  <th
+                    key={d}
+                    className={`${fimDeSemana(d) ? 'fds' : ''} ${d === hoje ? 'hoje' : ''}`}
+                    onClick={() => abrirDia(d)}
+                    title={`${nomeDiaSemana(d)}, ${formatarData(d)}`}
+                  >
+                    <span>{nomeDiaSemana(d, 'short')}</span>
+                    {d.slice(8)}
+                  </th>
+                ))}
+                {porSemana && (
+                  <th className="col-semana" title={`Semana de ${fmtCurto(semana[0])} a ${fmtCurto(semana[semana.length - 1])}`}>
+                    <span>Semana</span>
+                    {fmtCurto(semana[0])}
+                    {semana.length > 1 && `–${fmtCurto(semana[semana.length - 1])}`}
+                  </th>
+                )}
+              </Fragment>
             ))}
-            <th className="col-total">Total</th>
+            <th className="col-total">
+              <span>Total</span>
+              {rotuloTotal}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -146,7 +253,9 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario }: PlanilhaProps
                 <strong>{f.nome}</strong>
                 {f.cargo && <div className="sub">{f.cargo}</div>}
               </td>
-              {dias.map((d) => {
+              {semanas.map((semana) => (
+                <Fragment key={semana[0]}>
+              {semana.map((d) => {
                 const dia = porDia.get(d)!
                 const indispTotal = dia.indisps.some((i) => i.diaInteiro)
                 // Indisponibilidades que a célula não mostra sozinha: as parciais, ou qualquer uma em dia com turno
@@ -172,6 +281,13 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario }: PlanilhaProps
                   </td>
                 )
               })}
+                  {porSemana && (
+                    <td className="col-semana">
+                      <strong>{horasNaSemana(porDia, semana)}h</strong>
+                    </td>
+                  )}
+                </Fragment>
+              ))}
               <td className="col-total">
                 <strong>{total}h</strong>
               </td>
@@ -186,17 +302,19 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario }: PlanilhaProps
 /* ---------- Visão individual: calendário ---------- */
 
 interface CalendarioProps {
-  mes: string
   dias: string[]
   linha: { f: Funcionario; porDia: Map<string, DiaFuncionario>; total: number }
   abrirDia: (d: string) => void
+  porSemana: boolean
+  rotuloTotal: string
 }
 
 const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
-function CalendarioFuncionario({ mes, dias, linha, abrirDia }: CalendarioProps) {
+function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal }: CalendarioProps) {
   const hoje = hojeISO()
-  // Semanas completas (segunda a domingo) que cobrem o mês
+  const noPeriodo = new Set(dias)
+  // Semanas completas (segunda a domingo) que cobrem o período
   const semanas: string[][] = []
   for (let d = inicioDaSemana(dias[0]); d <= dias[dias.length - 1]; d = deslocarDia(d, 7)) {
     semanas.push(Array.from({ length: 7 }, (_, i) => deslocarDia(d, i)))
@@ -211,17 +329,20 @@ function CalendarioFuncionario({ mes, dias, linha, abrirDia }: CalendarioProps) 
           {linha.f.cargo && <span className="sub"> · {linha.f.cargo}</span>}
         </h2>
         <span className="sub">
-          {diasTrab} dia(s) · {linha.total}h no mês
+          {diasTrab} dia(s) · {linha.total}h {rotuloTotal}
         </span>
       </div>
-      <div className="calendario">
+      <div className={`calendario ${porSemana ? 'com-semana' : ''}`}>
         {SEMANA.map((s) => (
           <div key={s} className="cal-cab">
             {s}
           </div>
         ))}
-        {semanas.flat().map((d) => {
-          const doMes = d.startsWith(mes)
+        {porSemana && <div className="cal-cab">Semana</div>}
+        {semanas.map((semana) => (
+          <Fragment key={semana[0]}>
+        {semana.map((d) => {
+          const doMes = noPeriodo.has(d)
           const dia = doMes ? linha.porDia.get(d) : undefined
           const indispTotal = dia?.indisps.some((i) => i.diaInteiro)
           return (
@@ -246,6 +367,14 @@ function CalendarioFuncionario({ mes, dias, linha, abrirDia }: CalendarioProps) 
             </button>
           )
         })}
+            {porSemana && (
+              <div className="cal-semana">
+                <strong>{semana.filter((d) => noPeriodo.has(d)).reduce((s, d) => s + (linha.porDia.get(d)?.horas ?? 0), 0)}h</strong>
+                <span>na semana</span>
+              </div>
+            )}
+          </Fragment>
+        ))}
       </div>
     </>
   )
