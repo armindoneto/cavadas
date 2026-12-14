@@ -19,7 +19,7 @@ import { EscalaMensalPage } from './pages/escala/EscalaMensalPage'
 import { FuncionamentoPage } from './pages/escala/FuncionamentoPage'
 import { AnotacoesPage } from './pages/AnotacoesPage'
 import { statusDaConta } from './utils/status'
-import { coberturaDoDia } from './utils/escala'
+import { coberturaDoDia, inicioDaSemana } from './utils/escala'
 import { deslocarMes, hojeISO, mesAtual } from './utils/format'
 
 type Pagina =
@@ -194,6 +194,14 @@ export function App() {
         ? 'Funcionamento'
         : (todosGrupos.flatMap((g) => g.itens).find((i) => i.id === pagina)?.rotulo ?? '')
 
+  // Sem senha, só aparecem os turnos das semanas liberadas pela Administração
+  // (no Supabase o banco já não envia os outros; aqui vale também para o modo local)
+  const escalaVisivel = useMemo(
+    () =>
+      admin ? escala : { ...escala, turnos: escala.turnos.filter((t) => escala.semanasLiberadas.has(inicioDaSemana(t.data))) },
+    [admin, escala],
+  )
+
   function renderPagina() {
     if (verificandoAcesso || dados.carregando || escala.carregando) return <p className="sub">Carregando…</p>
     const erro = dados.erro || escala.erro
@@ -222,7 +230,7 @@ export function App() {
       case 'escala-dia':
         return (
           <EscalaDiaPage
-            escala={escala}
+            escala={escalaVisivel}
             data={dataEscala}
             setData={setDataEscala}
             somenteLeitura={!admin}
@@ -244,7 +252,8 @@ export function App() {
       case 'escala-mensal':
         return (
           <EscalaMensalPage
-            escala={escala}
+            escala={escalaVisivel}
+            admin={admin}
             abrirDia={(d) => {
               setDataEscala(d)
               setPagina('escala-dia')

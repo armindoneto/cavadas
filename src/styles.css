@@ -961,3 +961,23 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .cal-semana span { display: none; }
   .cal-semana strong { font-size: 0.8rem; }
 }
+
+/* Liberação de semanas */
+.chip-liberacao {
+  border: 1px dashed #c9b9a6; background: #f6f1ea; color: #6b5e53; border-radius: 999px; padding: 4px 11px;
+  font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.chip-liberacao:hover { border-color: var(--marca); }
+.chip-liberacao.liberada { border-style: solid; border-color: #9fd3b4; background: var(--paga-bg); color: var(--paga); }
+.faixa-liberacao { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; }
+.faixa-liberacao-rotulo { font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); }
+.faixa-liberacao .chips { margin: 0; }
+.aviso-periodo.bloqueio { color: var(--texto-suave); }
+.planilha-mes th.bloqueada, .planilha-mes td.bloqueada { background: #ebe7e2 !important; color: #a49a90; }
+.planilha-mes td.bloqueada { background: repeating-linear-gradient(-45deg, #ebe7e2, #ebe7e2 5px, #e3ded8 5px, #e3ded8 10px) !important; }
+.cal-dia.bloqueado { background: repeating-linear-gradient(-45deg, #f0ece7, #f0ece7 6px, #e8e3dd 6px, #e8e3dd 12px); cursor: default; }
+.cal-cadeado { margin: auto; font-size: 1.1rem; opacity: 0.6; }
+@media (max-width: 760px) {
+  .faixa-liberacao .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .chip-liberacao { flex-shrink: 0; }
+}

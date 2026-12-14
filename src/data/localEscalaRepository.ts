@@ -8,6 +8,7 @@ const KEYS = {
   indisponibilidades: 'cavadas:indisponibilidades',
   turnos: 'cavadas:turnos',
   config: 'cavadas:config-escala',
+  semanasLiberadas: 'cavadas:semanas-liberadas',
 } as const
 
 const semanaIgual = (h: HorarioDia): Record<number, HorarioDia> =>
@@ -121,6 +122,15 @@ export const localEscalaRepository: EscalaRepository = {
     adicionar.forEach((h) => horas.add(h))
     remover.forEach((h) => horas.delete(h))
     await this.definirTurnosDoDia(funcionarioId, data, horasParaIntervalos(horas))
+  },
+
+  async listarSemanasLiberadas() {
+    return ler<string>(KEYS.semanasLiberadas)
+  },
+
+  async definirSemanaLiberada(domingo, liberada) {
+    const atuais = ler<string>(KEYS.semanasLiberadas).filter((d) => d !== domingo)
+    gravar(KEYS.semanasLiberadas, liberada ? [...atuais, domingo] : atuais)
   },
 
   async obterConfigEscala() {

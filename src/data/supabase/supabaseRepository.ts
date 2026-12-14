@@ -358,6 +358,13 @@ export const supabaseRepository: DataRepository = {
   },
 
   /* ---------- Configuração da escala ---------- */
+  async listarSemanasLiberadas() {
+    return (ok(await db().from('semanas_liberadas').select('inicio')) as { inicio: string }[]).map((r) => r.inicio)
+  },
+  async definirSemanaLiberada(domingo, liberada) {
+    if (liberada) ok(await db().from('semanas_liberadas').upsert({ inicio: domingo }, { onConflict: 'inicio', ignoreDuplicates: true }))
+    else ok(await db().from('semanas_liberadas').delete().eq('inicio', domingo))
+  },
   obterConfigEscala: lerConfig,
   async atualizarHorarioSemana(dias) {
     await mesclarConfig('semana', dias)

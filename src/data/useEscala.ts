@@ -8,17 +8,20 @@ export function useEscala() {
   const [indisponibilidades, setIndisponibilidades] = useState<Indisponibilidade[]>([])
   const [turnos, setTurnos] = useState<Turno[]>([])
   const [config, setConfig] = useState<ConfigEscala>(CONFIG_PADRAO)
+  const [semanasLiberadas, setSemanasLiberadas] = useState<Set<string>>(new Set())
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
 
   const recarregar = useCallback(async () => {
     try {
-      const [f, i, t, c] = await Promise.all([
+      const [f, i, t, c, s] = await Promise.all([
         repo.listarFuncionarios(),
         repo.listarIndisponibilidades(),
         repo.listarTurnos(),
         repo.obterConfigEscala(),
+        repo.listarSemanasLiberadas(),
       ])
+      setSemanasLiberadas(new Set(s))
       setFuncionarios(f)
       setIndisponibilidades(i)
       setTurnos(t)
@@ -35,7 +38,7 @@ export function useEscala() {
     recarregar()
   }, [recarregar])
 
-  return { funcionarios, indisponibilidades, turnos, config, carregando, erro, recarregar }
+  return { funcionarios, indisponibilidades, turnos, config, semanasLiberadas, carregando, erro, recarregar }
 }
 
 export type DadosEscala = ReturnType<typeof useEscala>

@@ -12,6 +12,7 @@ import {
   horasEscaladas,
   horarioDoDia,
   horasParaIntervalos,
+  inicioDaSemana,
   indisponibilidadesNoDia,
   nomeDiaSemana,
   textoHorario,
@@ -44,6 +45,19 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
 
   const ativos = useMemo(() => funcionarios.filter((f) => f.ativo), [funcionarios])
   const horario = horarioDoDia(config, data)
+  // Liberação da semana para os usuários sem senha
+  const domingo = inicioDaSemana(data)
+  const semanaLiberada = escala.semanasLiberadas.has(domingo)
+  const periodoSemana = `${formatarData(domingo).slice(0, 5)} a ${formatarData(deslocarDia(domingo, 6)).slice(0, 5)}`
+
+  async function alternarLiberacao() {
+    if (semanaLiberada && !confirm(`Bloquear a semana de ${periodoSemana}? Os usuários sem senha deixam de ver a escala dela.`)) return
+    try {
+      await repo.definirSemanaLiberada(domingo, !semanaLiberada)
+    } finally {
+      await recarregar()
+    }
+  }
   const horas = useMemo(() => horasDoDia(config, data), [config, data])
 
   // Cliques rápidos: a tela muda na hora e as gravações vão para o banco uma de cada vez
@@ -145,6 +159,15 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
           🕒 {textoHorario(horario)}
           {horario.especial && ` · ${horario.especial.descricao}`}
         </span>
+        {!somenteLeitura && (
+          <button
+            className={`chip-liberacao ${semanaLiberada ? 'liberada' : ''}`}
+            onClick={alternarLiberacao}
+            title={semanaLiberada ? 'Clique para bloquear a semana' : 'Clique para liberar a semana aos usuários sem senha'}
+          >
+            {semanaLiberada ? `👁 Semana ${periodoSemana} liberada` : `🔒 Semana ${periodoSemana} não liberada · Liberar`}
+          </button>
+        )}
         {data !== hoje && (
           <button className="btn link" onClick={() => setData(hoje)}>
             Hoje
@@ -167,6 +190,8 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
         <div className="vazio">
           {somenteLeitura ? 'Nenhum funcionário cadastrado.' : 'Cadastre funcionários no menu Escala → Funcionários para montar a escala.'}
         </div>
+      ) : somenteLeitura && !semanaLiberada ? (
+        <div className="vazio">🔒 A escala da semana de {periodoSemana} ainda não foi liberada.</div>
       ) : !horario.aberto ? (
         <div className="vazio">
           A padaria fica fechada neste dia{horario.especial ? ` (${horario.especial.descricao})` : ''}.

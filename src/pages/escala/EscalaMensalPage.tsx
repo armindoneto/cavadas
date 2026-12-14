@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { DadosEscala } from '../../data/useEscala'
 import type { Funcionario, Indisponibilidade } from '../../types'
 import { AvisoIndisp } from '../../components/AvisoIndisp'
+import { repo } from '../../data'
 import { deslocarMes, formatarData, hojeISO, mesAtual, nomeDoMes, parseData } from '../../utils/format'
 import {
   deslocarDia,
@@ -15,6 +16,8 @@ import {
 interface Props {
   escala: DadosEscala
   abrirDia: (data: string) => void
+  /** Administração: libera semanas; sem senha: semanas não liberadas ficam bloqueadas */
+  admin: boolean
 }
 
 interface DiaFuncionario {
@@ -68,7 +71,7 @@ function montarDias(escala: DadosEscala, f: Funcionario, dias: string[]): Map<st
   return m
 }
 
-export function EscalaMensalPage({ escala, abrirDia }: Props) {
+export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
   const [mes, setMes] = useState(mesAtual())
   const [filtro, setFiltro] = useState('')
   // Mês inteiro ou um período escolhido (De / Até)
@@ -90,6 +93,23 @@ export function EscalaMensalPage({ escala, abrirDia }: Props) {
     setAte(fim)
   }
   const domingo = inicioDaSemana(hojeISO())
+
+  // Liberação das semanas para os usuários sem senha
+  const liberadas = escala.semanasLiberadas
+  const bloqueado = (d: string) => !admin && !liberadas.has(inicioDaSemana(d))
+  const semanasDoPeriodo = semanasDe(dias).map((g) => inicioDaSemana(g[0]))
+  const algumaBloqueada = !admin && dias.some(bloqueado)
+
+  async function alternarSemana(inicio: string) {
+    const liberada = liberadas.has(inicio)
+    const rotulo = `${fmtCurto(inicio)} a ${fmtCurto(deslocarDia(inicio, 6))}`
+    if (liberada && !confirm(`Bloquear a semana de ${rotulo}? Os usuários sem senha deixam de ver a escala dela.`)) return
+    try {
+      await repo.definirSemanaLiberada(inicio, !liberada)
+    } finally {
+      await escala.recarregar()
+    }
+  }
 
   const linhas = useMemo(
     () =>
@@ -179,6 +199,25 @@ export function EscalaMensalPage({ escala, abrirDia }: Props) {
         </select>
       </div>
 
+      {admin && dias.length > 0 && (
+        <div className="faixa-liberacao">
+          <span className="faixa-liberacao-rotulo">Liberadas para os usuários sem senha:</span>
+          <div className="chips">
+            {semanasDoPeriodo.map((inicio) => (
+              <button
+                key={inicio}
+                className={`chip-liberacao ${liberadas.has(inicio) ? 'liberada' : ''}`}
+                onClick={() => alternarSemana(inicio)}
+                title={liberadas.has(inicio) ? 'Liberada · clique para bloquear' : 'Não liberada · clique para liberar'}
+              >
+                {liberadas.has(inicio) ? '👁' : '🔒'} {fmtCurto(inicio)}–{fmtCurto(deslocarDia(inicio, 6))}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {algumaBloqueada && <p className="aviso-periodo bloqueio">🔒 Semanas em cinza ainda não foram liberadas pela Administração.</p>}
+
       {periodoCortado && (
         <p className="aviso-periodo">Mostrando os primeiros {dias.length} dias do período (até {formatarData(dias[dias.length - 1])}).</p>
       )}
@@ -188,9 +227,9 @@ export function EscalaMensalPage({ escala, abrirDia }: Props) {
       ) : !periodoValido ? (
         <div className="vazio">Escolha um período válido: a data final deve ser igual ou depois da inicial.</div>
       ) : selecionado ? (
-        <CalendarioFuncionario dias={dias} linha={selecionado} abrirDia={abrirDia} porSemana={porSemana} rotuloTotal={rotuloTotal} />
+        <CalendarioFuncionario dias={dias} linha={selecionado} abrirDia={abrirDia} porSemana={porSemana} rotuloTotal={rotuloTotal} bloqueado={bloqueado} />
       ) : (
-        <PlanilhaGeral dias={dias} linhas={linhas} abrirDia={abrirDia} verFuncionario={setFiltro} porSemana={porSemana} rotuloTotal={rotuloTotal} />
+        <PlanilhaGeral dias={dias} linhas={linhas} abrirDia={abrirDia} verFuncionario={setFiltro} porSemana={porSemana} rotuloTotal={rotuloTotal} bloqueado={bloqueado} />
       )}
     </section>
   )
@@ -205,9 +244,10 @@ interface PlanilhaProps {
   verFuncionario: (id: string) => void
   porSemana: boolean
   rotuloTotal: string
+  bloqueado: (d: string) => boolean
 }
 
-function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotuloTotal }: PlanilhaProps) {
+function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotuloTotal, bloqueado }: PlanilhaProps) {
   const hoje = hojeISO()
   const semanas = semanasDe(dias)
   const horasNaSemana = (porDia: Map<string, DiaFuncionario>, semana: string[]) =>
@@ -223,9 +263,9 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotu
                 {semana.map((d) => (
                   <th
                     key={d}
-                    className={`${fimDeSemana(d) ? 'fds' : ''} ${d === hoje ? 'hoje' : ''}`}
+                    className={`${fimDeSemana(d) ? 'fds' : ''} ${d === hoje ? 'hoje' : ''} ${bloqueado(d) ? 'bloqueada' : ''}`}
                     onClick={() => abrirDia(d)}
-                    title={`${nomeDiaSemana(d)}, ${formatarData(d)}`}
+                    title={`${nomeDiaSemana(d)}, ${formatarData(d)}${bloqueado(d) ? ' · semana ainda não liberada' : ''}`}
                   >
                     <span>{nomeDiaSemana(d, 'short')}</span>
                     {d.slice(8)}
@@ -256,6 +296,7 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotu
               {semanas.map((semana) => (
                 <Fragment key={semana[0]}>
               {semana.map((d) => {
+                if (bloqueado(d)) return <td key={d} className="bloqueada" title="Semana ainda não liberada" />
                 const dia = porDia.get(d)!
                 const indispTotal = dia.indisps.some((i) => i.diaInteiro)
                 // Indisponibilidades que a célula não mostra sozinha: as parciais, ou qualquer uma em dia com turno
@@ -283,7 +324,7 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotu
               })}
                   {porSemana && (
                     <td className="col-semana">
-                      <strong>{horasNaSemana(porDia, semana)}h</strong>
+                      <strong>{bloqueado(semana[0]) ? '—' : `${horasNaSemana(porDia, semana)}h`}</strong>
                     </td>
                   )}
                 </Fragment>
@@ -307,11 +348,12 @@ interface CalendarioProps {
   abrirDia: (d: string) => void
   porSemana: boolean
   rotuloTotal: string
+  bloqueado: (d: string) => boolean
 }
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
-function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal }: CalendarioProps) {
+function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal, bloqueado }: CalendarioProps) {
   const hoje = hojeISO()
   const noPeriodo = new Set(dias)
   // Semanas completas (domingo a sábado) que cobrem o período
@@ -343,6 +385,13 @@ function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal }
           <Fragment key={semana[0]}>
         {semana.map((d) => {
           const doMes = noPeriodo.has(d)
+          if (doMes && bloqueado(d))
+            return (
+              <div key={d} className="cal-dia bloqueado" title="Semana ainda não liberada">
+                <span className="cal-num">{Number(d.slice(8))}</span>
+                <span className="cal-cadeado">🔒</span>
+              </div>
+            )
           const dia = doMes ? linha.porDia.get(d) : undefined
           const indispTotal = dia?.indisps.some((i) => i.diaInteiro)
           return (
@@ -369,7 +418,11 @@ function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal }
         })}
             {porSemana && (
               <div className="cal-semana">
-                <strong>{semana.filter((d) => noPeriodo.has(d)).reduce((s, d) => s + (linha.porDia.get(d)?.horas ?? 0), 0)}h</strong>
+                <strong>
+                  {bloqueado(semana[0])
+                    ? '—'
+                    : `${semana.filter((d) => noPeriodo.has(d)).reduce((s, d) => s + (linha.porDia.get(d)?.horas ?? 0), 0)}h`}
+                </strong>
                 <span>na semana</span>
               </div>
             )}
