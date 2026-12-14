@@ -131,11 +131,9 @@ export function deslocarDia(data: string, dias: number): string {
   return paraISO(d)
 }
 
-/** Segunda-feira da semana da data */
+/** Domingo da semana da data (as semanas vão de domingo a sábado) */
 export function inicioDaSemana(data: string): string {
-  const d = parseData(data)
-  const dia = (d.getDay() + 6) % 7 // segunda = 0
-  return deslocarDia(data, -dia)
+  return deslocarDia(data, -parseData(data).getDay())
 }
 
 export function nomeDiaSemana(data: string, formato: 'long' | 'short' = 'long'): string {
