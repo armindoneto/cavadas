@@ -178,3 +178,27 @@ export interface NotasAtualizacao {
   texto: string
   atualizadoEm: string | null
 }
+
+/* ---------- Controle ---------- */
+
+/** Encomenda de produto (menu Entregas) */
+export interface Encomenda {
+  id: string
+  produto: string
+  dataEntrega: string // YYYY-MM-DD
+  horaEntrega?: string | null // HH:MM
+  valor: number
+  clienteNome: string
+  clienteTelefone?: string | null
+  clienteEmail?: string | null
+  /** Sinal (pré-pagamento) recebido */
+  sinalPago: boolean
+  /** Valor total pago */
+  pago: boolean
+  prazoPagamento?: string | null // YYYY-MM-DD
+  entregue: boolean
+  entregueEm?: string | null
+  criadoEm: string
+}
+
+export type NovaEncomenda = Omit<Encomenda, 'id' | 'criadoEm' | 'entregue' | 'entregueEm'>

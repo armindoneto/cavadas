@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type {
   Categoria,
+  Encomenda,
   ConfigEscala,
   Conta,
   Fornecedor,
@@ -94,6 +95,37 @@ const paraEspecial = (r: any): HorarioEspecial => ({
   abertura: r.abertura,
   fechamento: r.fechamento,
 })
+const paraEncomenda = (r: any): Encomenda => ({
+  id: r.id,
+  produto: r.produto,
+  dataEntrega: r.data_entrega,
+  horaEntrega: hm(r.hora_entrega),
+  valor: Number(r.valor),
+  clienteNome: r.cliente_nome,
+  clienteTelefone: r.cliente_telefone,
+  clienteEmail: r.cliente_email,
+  sinalPago: !!r.sinal_pago,
+  pago: !!r.pago,
+  prazoPagamento: r.prazo_pagamento,
+  entregue: !!r.entregue,
+  entregueEm: r.entregue_em,
+  criadoEm: r.criado_em,
+})
+const linhaEncomenda = (e: Partial<Encomenda>) =>
+  limpar({
+    produto: e.produto?.trim(),
+    data_entrega: e.dataEntrega,
+    hora_entrega: e.horaEntrega === undefined ? undefined : e.horaEntrega || null,
+    valor: e.valor,
+    cliente_nome: e.clienteNome?.trim(),
+    cliente_telefone: e.clienteTelefone === undefined ? undefined : e.clienteTelefone?.trim() || null,
+    cliente_email: e.clienteEmail === undefined ? undefined : e.clienteEmail?.trim() || null,
+    sinal_pago: e.sinalPago,
+    pago: e.pago,
+    prazo_pagamento: e.prazoPagamento === undefined ? undefined : e.prazoPagamento || null,
+    entregue: e.entregue,
+    entregue_em: e.entregueEm,
+  })
 const paraMensagem = (r: any): NotaMensagem => ({ id: r.id, notaId: r.nota_id, texto: r.texto, autor: r.autor ?? 'admin', criadoEm: r.criado_em })
 const paraNota = (r: any): Nota => ({
   id: r.id,
@@ -387,6 +419,22 @@ export const supabaseRepository: DataRepository = {
   },
   async removerHorarioEspecial(id) {
     ok(await db().from('horarios_especiais').delete().eq('id', id))
+  },
+
+  /* ---------- Controle: encomendas ---------- */
+  async listarEncomendas() {
+    return (await lerTudo('encomendas', 'data_entrega')).map(paraEncomenda).sort(
+      (a, b) => a.dataEntrega.localeCompare(b.dataEntrega) || (a.horaEntrega ?? '99').localeCompare(b.horaEntrega ?? '99'),
+    )
+  },
+  async criarEncomenda(dados) {
+    return paraEncomenda(ok(await db().from('encomendas').insert(linhaEncomenda(dados)).select().single()))
+  },
+  async atualizarEncomenda(id, dados) {
+    return paraEncomenda(ok(await db().from('encomendas').update(linhaEncomenda(dados)).eq('id', id).select().single()))
+  },
+  async removerEncomenda(id) {
+    ok(await db().from('encomendas').delete().eq('id', id))
   },
 
   /* ---------- Help Desk ---------- */

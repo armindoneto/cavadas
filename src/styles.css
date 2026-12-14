@@ -981,3 +981,57 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .faixa-liberacao .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
   .chip-liberacao { flex-shrink: 0; }
 }
+
+/* ---------- Controle: Entregas ---------- */
+.busca-entregas { width: auto; min-width: 260px; }
+.campo-texto { font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; resize: vertical; font-weight: 400; }
+.secao-form { margin: 6px 0 -4px; padding-top: 8px; border-top: 1px solid var(--borda); }
+.produto-encomenda { white-space: pre-wrap; font-weight: 600; max-width: 320px; }
+.tabela-entregas a { color: var(--marca); text-decoration: none; font-size: 0.85rem; }
+.tabela-entregas a:hover { text-decoration: underline; }
+.tabela-entregas .badge { margin-top: 3px; }
+.marcas-pagamento { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* Destaque pelo prazo de entrega: 2 dias (amarelo), amanhã (laranja), hoje/atrasada (vermelho) */
+.tabela tr.entrega-dois-dias td { background: #fff3c4; }
+.tabela tr.entrega-amanha td { background: #ffd9a8; }
+.tabela tr.entrega-hoje td { background: #f8c9c4; }
+.tabela tr.entrega-atrasada td { background: #f4b4ad; }
+.tabela tr.entrega-entregue td { background: #eef8f1; color: var(--texto-suave); }
+.tabela tr.entrega-dois-dias td:first-child { box-shadow: inset 6px 0 0 #e0b100; }
+.tabela tr.entrega-amanha td:first-child { box-shadow: inset 6px 0 0 #e07b00; }
+.tabela tr.entrega-hoje td:first-child, .tabela tr.entrega-atrasada td:first-child { box-shadow: inset 6px 0 0 var(--atrasada); }
+.tabela tr.entrega-entregue td:first-child { box-shadow: inset 6px 0 0 var(--paga); }
+.badge.prazo-dois-dias { background: #e0b100; color: #fff; }
+.badge.prazo-amanha { background: #e07b00; color: #fff; }
+.badge.prazo-hoje, .badge.prazo-atrasada { background: var(--atrasada); color: #fff; }
+.badge.prazo-entregue { background: var(--paga-bg); color: var(--paga); }
+.badge.prazo-futura { background: var(--aberta-bg); color: var(--aberta); }
+
+.contador-entrega strong { font-size: 1.4rem; }
+.contador-entrega.entrega-atrasada, .contador-entrega.entrega-hoje { background: var(--atrasada-bg); border-color: #f0b4ad; border-left-color: var(--atrasada); }
+.contador-entrega.entrega-atrasada strong, .contador-entrega.entrega-hoje strong { color: var(--atrasada); }
+.contador-entrega.entrega-amanha { background: #ffe8cc; border-color: #f3c48a; border-left-color: #e07b00; }
+.contador-entrega.entrega-amanha strong { color: #b35f00; }
+.contador-entrega.entrega-dois-dias { background: #fff6d6; border-color: #ecd28c; border-left-color: #e0b100; }
+.contador-entrega.entrega-dois-dias strong { color: #8a6c00; }
+.contador-entrega.pagamento-atrasado { background: var(--atrasada-bg); border-left-color: var(--atrasada); }
+.contador-entrega.pagamento-atrasado strong { color: var(--atrasada); }
+
+@media (max-width: 760px) {
+  .busca-entregas { width: 100%; min-width: 0; }
+  .produto-encomenda { max-width: none; }
+  .tabela.cartoes-celular tr.entrega-dois-dias { border-left: 6px solid #e0b100; }
+  .tabela.cartoes-celular tr.entrega-amanha { border-left: 6px solid #e07b00; }
+  .tabela.cartoes-celular tr.entrega-hoje, .tabela.cartoes-celular tr.entrega-atrasada { border-left: 6px solid var(--atrasada); }
+  .tabela.cartoes-celular tr.entrega-entregue { border-left: 6px solid var(--paga); }
+  .tabela-entregas td[data-rotulo] > div { flex-basis: 100%; text-align: right; }
+  .tabela-entregas td[data-rotulo] > .badge { flex-basis: auto !important; margin-left: auto; }
+  .tabela-entregas .marcas-pagamento { justify-content: flex-end; }
+}
+@media (max-width: 760px) {
+  .cartoes.contadores-entregas { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 2px; }
+  .contadores-entregas .contador-entrega { flex: 0 0 auto; min-width: 104px; padding: 8px 10px; }
+  .contadores-entregas .cartao-rotulo { font-size: 0.72rem; white-space: nowrap; }
+  .contadores-entregas .contador-entrega strong { font-size: 1.15rem; }
+}

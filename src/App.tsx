@@ -18,6 +18,10 @@ import { IndisponibilidadesPage } from './pages/escala/IndisponibilidadesPage'
 import { EscalaMensalPage } from './pages/escala/EscalaMensalPage'
 import { FuncionamentoPage } from './pages/escala/FuncionamentoPage'
 import { AnotacoesPage } from './pages/AnotacoesPage'
+import { CaixaPage } from './pages/controle/CaixaPage'
+import { EntregasPage } from './pages/controle/EntregasPage'
+import { useControle } from './data/useControle'
+import { precisaAtencao } from './utils/encomendas'
 import { statusDaConta } from './utils/status'
 import { coberturaDoDia, inicioDaSemana } from './utils/escala'
 import { deslocarMes, hojeISO, mesAtual } from './utils/format'
@@ -33,9 +37,11 @@ type Pagina =
   | 'indisponibilidades'
   | 'funcionamento'
   | 'anotacoes'
+  | 'caixa'
+  | 'entregas'
 
 /** Páginas que o usuário comum (sem Administração) pode acessar */
-const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal']
+const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal', 'entregas']
 
 interface ItemMenu {
   id: Pagina
@@ -57,6 +63,7 @@ const CHAVE_PAGINA = 'cavadas:pagina'
 export function App() {
   const dados = useDados()
   const escala = useEscala()
+  const controle = useControle()
   // Administração: com Supabase exige a senha guardada no banco; no modo local, basta clicar
   // Perfil de quem entrou (Administração ou desenvolvedor); null = sem senha
   const [perfil, setPerfil] = useState<Perfil | null>(null)
@@ -96,9 +103,11 @@ export function App() {
   }, [admin, verificandoAcesso, garantirContasMensais])
 
   // Ao voltar para a aba, busca de novo os dados (podem ter mudado em outra aba ou aparelho)
+  const { recarregar: recarregarControle } = controle
   useAoVoltar(() => {
     recarregarDados()
     recarregarEscala()
+    recarregarControle()
   })
 
   // Erros não tratados (ex.: falha de conexão com o banco) aparecem para o usuário
@@ -167,11 +176,24 @@ export function App() {
         { id: 'indisponibilidades', rotulo: 'Indisponibilidades' },
       ],
     },
+    {
+      id: 'controle',
+      rotulo: 'Controle',
+      rotuloCurto: 'Controle',
+      icone: '🧾',
+      itens: [
+        { id: 'caixa', rotulo: 'Caixa' },
+        { id: 'entregas', rotulo: 'Entregas', alerta: controle.encomendas.filter(precisaAtencao).length },
+      ],
+    },
   ]
 
+  // Sem senha: só os itens liberados para consulta (grupos sem nenhum item somem)
   const grupos: GrupoMenu[] = admin
     ? todosGrupos
-    : [{ ...todosGrupos[1], itens: todosGrupos[1].itens.filter((i) => PAGINAS_COMUM.includes(i.id)) }]
+    : todosGrupos
+        .map((g) => ({ ...g, itens: g.itens.filter((i) => PAGINAS_COMUM.includes(i.id)) }))
+        .filter((g) => g.itens.length > 0)
 
   const grupoAtual = grupos.find((g) => g.itens.some((i) => i.id === pagina))?.id
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual, 'escala'] : ['escala']))
@@ -203,8 +225,8 @@ export function App() {
   )
 
   function renderPagina() {
-    if (verificandoAcesso || dados.carregando || escala.carregando) return <p className="sub">Carregando…</p>
-    const erro = dados.erro || escala.erro
+    if (verificandoAcesso || dados.carregando || escala.carregando || controle.carregando) return <p className="sub">Carregando…</p>
+    const erro = dados.erro || escala.erro || controle.erro
     if (erro)
       return (
         <div className="aviso atrasada">
@@ -214,6 +236,7 @@ export function App() {
             onClick={() => {
               dados.recarregar()
               escala.recarregar()
+              controle.recarregar()
             }}
           >
             Tentar de novo
@@ -266,6 +289,10 @@ export function App() {
         return <IndisponibilidadesPage escala={escala} />
       case 'funcionamento':
         return <FuncionamentoPage escala={escala} voltar={() => setPagina('escala-dia')} />
+      case 'caixa':
+        return <CaixaPage />
+      case 'entregas':
+        return <EntregasPage controle={controle} somenteLeitura={!admin} />
       case 'anotacoes':
         return <AnotacoesPage perfil={perfil ?? 'admin'} />
     }

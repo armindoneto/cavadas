@@ -1,7 +1,9 @@
 import type {
   Categoria,
   ConfigEscala,
+  Encomenda,
   Funcionario,
+  NovaEncomenda,
   HorarioDia,
   HorarioEspecial,
   Nota,
@@ -134,4 +136,12 @@ export interface NotasRepository {
   marcarNotaArquivada(id: string, arquivada: boolean): Promise<Nota>
 }
 
-export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository
+export interface ControleRepository {
+  listarEncomendas(): Promise<Encomenda[]>
+  criarEncomenda(dados: NovaEncomenda): Promise<Encomenda>
+  /** Grava só os campos informados */
+  atualizarEncomenda(id: string, dados: Partial<Omit<Encomenda, 'id' | 'criadoEm'>>): Promise<Encomenda>
+  removerEncomenda(id: string): Promise<void>
+}
+
+export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository & ControleRepository

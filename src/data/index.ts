@@ -1,3 +1,4 @@
+import { localControleRepository } from './localControleRepository'
 import { localEscalaRepository } from './localEscalaRepository'
 import { localNotasRepository } from './localNotasRepository'
 import { localRepository } from './localRepository'
@@ -11,6 +12,6 @@ import { supabaseRepository } from './supabase/supabaseRepository'
  */
 export const repo: DataRepository = usandoSupabase
   ? supabaseRepository
-  : { ...localRepository, ...localEscalaRepository, ...localNotasRepository }
+  : { ...localRepository, ...localEscalaRepository, ...localNotasRepository, ...localControleRepository }
 
 export { usandoSupabase }

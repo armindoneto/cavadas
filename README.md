@@ -1,6 +1,6 @@
 # Cavadas Padaria · Gestão
 
-Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores** e **Escala**.
+Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores**, **Escala** e **Controle**.
 
 ## Funcionalidades
 
@@ -44,6 +44,14 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 - **Horário de funcionamento**: horário normal de cada dia da semana (ou fechado), feriados e datas
   especiais com horário próprio (com importação dos feriados nacionais do ano) e mínimo de
   funcionários para cada hora.
+
+### Controle
+
+- **Caixa**: em desenvolvimento.
+- **Entregas**: encomendas de produtos com prazo (data e horário) de entrega, valor, cliente (nome,
+  telefone e e-mail), sinal recebido, valor total pago e prazo para pagamento. Destaque faltando
+  2 dias (amarelo), 1 dia (laranja), no dia e atrasadas (vermelho); pagamento vencido em vermelho.
+  Marcar como entregue. Sem senha: só visualização.
 
 ### Help Desk
 
