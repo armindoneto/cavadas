@@ -17,6 +17,7 @@ import {
   textoHorario,
 } from '../../utils/escala'
 import { IndisponibilidadeForm } from './IndisponibilidadesPage'
+import { useFilaEscala } from '../../data/useFilaEscala'
 
 interface Props {
   escala: DadosEscala
@@ -45,15 +46,19 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
   const horario = horarioDoDia(config, data)
   const horas = useMemo(() => horasDoDia(config, data), [config, data])
 
+  // Cliques rápidos: a tela muda na hora e as gravações vão para o banco uma de cada vez
+  const fila = useFilaEscala(recarregar)
+  const { horasNaTela } = fila
+
   const linhas = useMemo(
     () =>
       ativos.map((f) => {
         const indisps = indisponibilidadesNoDia(indisponibilidades, f.id, data)
-        const escaladas = horasEscaladas(turnos, f.id, data)
+        const escaladas = horasNaTela(f.id, data, horasEscaladas(turnos, f.id, data))
         const indispHoras = new Set(horas.filter((h) => indisps.some((i) => cobreHora(i, h))))
         return { f, indisps, escaladas, indispHoras }
       }),
-    [ativos, indisponibilidades, turnos, data, horas],
+    [ativos, indisponibilidades, turnos, data, horas, horasNaTela],
   )
 
   const cobertura = useMemo(
@@ -62,15 +67,11 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
   )
 
   // Envia só as horas adicionadas/removidas; o banco aplica sobre o que está salvo agora
+  const { alterar } = fila
   const alterarHoras = useCallback(
-    async (funcionarioId: string, mudanca: { adicionar?: number[]; remover?: number[] }) => {
-      try {
-        await repo.alterarHorasDoDia(funcionarioId, data, mudanca)
-      } finally {
-        await recarregar()
-      }
-    },
-    [data, recarregar],
+    (funcionarioId: string, atuais: Set<number>, mudanca: { adicionar?: number[]; remover?: number[] }) =>
+      alterar(funcionarioId, data, atuais, mudanca),
+    [alterar, data],
   )
 
   // Finaliza o arraste ao soltar o mouse em qualquer lugar
@@ -84,7 +85,7 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
       const faixa: number[] = []
       for (let h = a; h <= b; h++) if (arraste.modo === 'remover' || !linha.indispHoras.has(h)) faixa.push(h)
       if (!faixa.length) return
-      alterarHoras(arraste.funcionarioId, arraste.modo === 'adicionar' ? { adicionar: faixa } : { remover: faixa })
+      alterarHoras(arraste.funcionarioId, linha.escaladas, arraste.modo === 'adicionar' ? { adicionar: faixa } : { remover: faixa })
     }
     window.addEventListener('mouseup', soltar)
     return () => window.removeEventListener('mouseup', soltar)
@@ -122,7 +123,7 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
           <button className="btn" onClick={() => setModal('indisp')} disabled={!ativos.length}>
             + Indisponibilidade
           </button>
-          <button className="btn primario" onClick={() => setModal('turno')} disabled={!ativos.length || !horario.aberto}>
+          <button className="btn primario" onClick={() => setModal('turno')} disabled={!ativos.length || !horario.aberto || fila.salvando}>
             + Escalar turno
           </button>
         </div>
@@ -152,10 +153,10 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
         <span className="espaco" />
         {!somenteLeitura && (
           <>
-            <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length || !horario.aberto}>
+            <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length || !horario.aberto || fila.salvando}>
               Copiar de outro dia
             </button>
-            <button className="btn pequeno perigo" onClick={limparDia} disabled={!linhas.some((l) => l.escaladas.size)}>
+            <button className="btn pequeno perigo" onClick={limparDia} disabled={!linhas.some((l) => l.escaladas.size) || fila.salvando}>
               Limpar dia
             </button>
           </>
