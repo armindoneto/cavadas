@@ -204,12 +204,17 @@ export interface Encomenda {
 
 export type NovaEncomenda = Omit<Encomenda, 'id' | 'criadoEm' | 'entregue' | 'entregueEm'>
 
-/** Caixa de um dia (menu Caixa) */
+/** Saldo do menu Caixa: caixa (dinheiro) ou conta (máquina e pix) */
+export type OrigemCaixa = 'caixa' | 'conta'
+
+/** Caixa e conta de um dia (menu Caixa) */
 export interface CaixaDia {
   id: string
   data: string // YYYY-MM-DD
   /** Só quando ajustado à mão (ou no primeiro dia); vazio = valor final do dia anterior */
   valorInicial: number | null
+  /** Valor inicial da conta, só quando ajustado à mão (ou no primeiro dia) */
+  valorInicialConta: number | null
   /** Vendas do dia, informadas no fechamento */
   vendasDinheiro: number
   vendasMaquina: number
@@ -226,5 +231,9 @@ export interface CaixaRetirada {
   data: string // YYYY-MM-DD
   valor: number
   descricao?: string | null
+  /** De onde sai o dinheiro */
+  origem: OrigemCaixa
+  /** Transferência para o outro saldo (caixa → conta ou conta → caixa) */
+  transferencia: boolean
   criadoEm: string
 }

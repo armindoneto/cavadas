@@ -1048,39 +1048,57 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
 /* ---------- Caixa ---------- */
 .caixa-dia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 12px; align-items: start; }
 .caixa-bloco { display: flex; flex-direction: column; gap: 6px; }
-.caixa-bloco > strong { font-size: 1.5rem; }
 .caixa-bloco .btn.link { font-size: 0.85rem; align-self: flex-start; }
 .caixa-bloco .sub .btn.link { font-size: inherit; }
-.caixa-retiradas.com-retirada > strong { color: var(--atrasada); }
+.caixa-retiradas, .caixa-fechamento { grid-column: 1 / -1; }
+.caixa-saldo h3 { margin: 0; font-size: 1.05rem; }
+.caixa-saldo.saldo-caixa { border-left-color: #b07a2a; }
+.caixa-saldo.saldo-conta { border-left-color: #3d6f9e; }
+.saldo-inicial { display: flex; flex-direction: column; gap: 4px; }
+.saldo-inicial > strong { font-size: 1.35rem; }
+.saldo-linhas { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.9rem; }
+.saldo-linhas li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--borda); padding-bottom: 3px; }
+.saldo-linhas li.saida span:last-child { color: var(--atrasada); }
+.saldo-linhas li.entrada span:last-child { color: var(--paga); }
+.saldo-fechamento { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: #faf6f0; border: 1px solid var(--borda); border-radius: 8px; padding: 8px 12px; margin-top: 4px; }
+.saldo-fechamento strong { font-size: 1.4rem; }
+.saldo-fechamento.previa { border-style: dashed; color: var(--texto-suave); }
+.saldo-fechamento.fechado { background: var(--paga-bg); border-color: #b9dfc8; }
+.saldo-fechamento.fechado strong { color: var(--paga); }
 .caixa-campo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .caixa-campo input { font: inherit; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; width: 130px; min-width: 0; }
 .caixa-campo.nova-retirada input:nth-child(2) { flex: 1 1 140px; width: auto; }
 .erro-campo { flex-basis: 100%; color: var(--atrasada); font-size: 0.8rem; }
-.caixa-aviso { font-size: 0.8rem; background: #fff1c2; border: 1px solid #f0c95c; color: #7a5200; border-radius: 6px; padding: 4px 8px; }
+.caixa-aviso { font-size: 0.8rem; background: #fff1c2; border: 1px solid #f0c95c; color: #7a5200; border-radius: 6px; padding: 4px 8px; align-self: flex-start; }
 .lista-retiradas { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lista-retiradas li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; border-bottom: 1px dashed var(--borda); padding-bottom: 4px; }
-.lista-retiradas li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lista-retiradas li .texto { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .lista-retiradas .btn { padding: 1px 7px; }
-.caixa-fechamento { grid-column: 1 / -1; }
+.badge.origem-caixa { background: #f6e7cf; color: #7a5200; }
+.badge.origem-conta { background: #dde8f3; color: #23496b; }
+.form-retirada { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--borda); }
+.form-retirada .rotulo-chips { font-size: 0.85rem; font-weight: 600; align-self: center; }
+.form-retirada label.check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
 .form-fechamento { display: flex; flex-direction: column; gap: 10px; }
 .caixa-vendas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .caixa-vendas label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.caixa-vendas label small { font-weight: 400; color: var(--texto-suave); }
 .caixa-vendas input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; min-width: 0; }
+.caixa-vendas .venda-caixa input { border-color: #e2c28f; }
+.caixa-vendas .venda-conta input { border-color: #a9c3dc; }
 .caixa-vendas.fechado > div { display: flex; flex-direction: column; gap: 2px; font-size: 1.05rem; }
-.conta-fechamento { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; background: #faf6f0; border: 1px solid var(--borda); border-radius: 8px; padding: 8px 12px; color: var(--texto-suave); }
-.conta-fechamento .retirada { color: var(--atrasada); }
-.conta-fechamento strong { margin-left: auto; font-size: 1.35rem; color: var(--texto); }
-.caixa-fechamento.paga .conta-fechamento { background: var(--paga-bg); border-color: #b9dfc8; }
-.caixa-fechamento.paga .conta-fechamento strong { color: var(--paga); }
 .caixa-titulo-historico { font-size: 1.05rem; margin: 22px 0 10px; }
 .tabela-caixa tr.clicavel { cursor: pointer; }
 .tabela-caixa tbody tr.clicavel:hover { background: #fbf6ee; }
 .tabela-caixa tr.selecionada { background: #fdf0dc; }
-.tabela-caixa .valor-negativo strong { color: var(--atrasada); }
+.tabela-caixa .cartao-titulo .badge { margin-left: 6px; }
+.tabela-caixa th.grupo-caixa, .tabela-caixa th.grupo-conta { text-align: center; }
+.tabela-caixa tr.grupo-colunas th.grupo-caixa { background: #f6e7cf; color: #7a5200; }
+.tabela-caixa tr.grupo-colunas th.grupo-conta { background: #dde8f3; color: #23496b; }
+.tabela-caixa .inicio-grupo { border-left: 2px solid var(--borda); }
 @media (max-width: 760px) {
   .caixa-dia { grid-template-columns: 1fr; }
-  .caixa-vendas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .conta-fechamento strong { margin-left: 0; flex-basis: 100%; }
-  .tabela.cartoes-celular td.caixa-aberto-celula { justify-content: flex-end; }
   .caixa-campo input { flex: 1 1 110px; }
-  }
+  .caixa-vendas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabela-caixa .inicio-grupo { border-left: 0; }
+}

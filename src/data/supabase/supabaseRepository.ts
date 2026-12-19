@@ -135,6 +135,7 @@ const paraCaixaDia = (r: any): CaixaDia => ({
   id: r.id,
   data: r.data,
   valorInicial: num(r.valor_inicial),
+  valorInicialConta: num(r.valor_inicial_conta),
   vendasDinheiro: Number(r.vendas_dinheiro ?? 0),
   vendasMaquina: Number(r.vendas_maquina ?? 0),
   pixDireto: Number(r.pix_direto ?? 0),
@@ -147,6 +148,8 @@ const paraRetirada = (r: any): CaixaRetirada => ({
   data: r.data,
   valor: Number(r.valor),
   descricao: r.descricao,
+  origem: r.origem === 'conta' ? 'conta' : 'caixa',
+  transferencia: !!r.transferencia,
   criadoEm: r.criado_em,
 })
 const paraMensagem = (r: any): NotaMensagem => ({ id: r.id, notaId: r.nota_id, texto: r.texto, autor: r.autor ?? 'admin', criadoEm: r.criado_em })
@@ -469,6 +472,7 @@ export const supabaseRepository: DataRepository = {
     const linha = limpar({
       data,
       valor_inicial: campos.valorInicial,
+      valor_inicial_conta: campos.valorInicialConta,
       vendas_dinheiro: campos.vendasDinheiro,
       vendas_maquina: campos.vendasMaquina,
       pix_direto: campos.pixDireto,
@@ -482,7 +486,13 @@ export const supabaseRepository: DataRepository = {
     return (await lerTudo('caixa_retiradas', 'data')).map(paraRetirada)
   },
   async criarRetirada(dados) {
-    const linha = { data: dados.data, valor: dados.valor, descricao: dados.descricao?.trim() || null }
+    const linha = {
+      data: dados.data,
+      valor: dados.valor,
+      descricao: dados.descricao?.trim() || null,
+      origem: dados.origem,
+      transferencia: !!dados.transferencia,
+    }
     return paraRetirada(ok(await db().from('caixa_retiradas').insert(linha).select().single()))
   },
   async removerRetirada(id) {
