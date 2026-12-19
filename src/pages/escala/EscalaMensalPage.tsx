@@ -39,7 +39,7 @@ function diasEntre(de: string, ate: string, limite = 93): string[] {
   return dias
 }
 
-/** Agrupa os dias por semana (domingo a sábado) */
+/** Agrupa os dias por semana (segunda a domingo) */
 function semanasDe(dias: string[]): string[][] {
   const grupos: string[][] = []
   for (const d of dias) {
@@ -92,7 +92,7 @@ export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
     setDe(inicio)
     setAte(fim)
   }
-  const domingo = inicioDaSemana(hojeISO())
+  const segunda = inicioDaSemana(hojeISO())
 
   // Liberação das semanas para os usuários sem senha
   const liberadas = escala.semanasLiberadas
@@ -172,10 +172,10 @@ export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
               <input type="date" value={ate} min={de} onChange={(e) => setAte(e.target.value)} />
             </label>
             <div className="chips">
-              <button className="chip" onClick={() => usarPeriodo(domingo, deslocarDia(domingo, 6))}>
+              <button className="chip" onClick={() => usarPeriodo(segunda, deslocarDia(segunda, 6))}>
                 Esta semana
               </button>
-              <button className="chip" onClick={() => usarPeriodo(deslocarDia(domingo, 7), deslocarDia(domingo, 13))}>
+              <button className="chip" onClick={() => usarPeriodo(deslocarDia(segunda, 7), deslocarDia(segunda, 13))}>
                 Próxima semana
               </button>
               <button className="chip" onClick={() => usarPeriodo(hojeISO(), deslocarDia(hojeISO(), 14))}>
@@ -351,12 +351,12 @@ interface CalendarioProps {
   bloqueado: (d: string) => boolean
 }
 
-const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
 function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal, bloqueado }: CalendarioProps) {
   const hoje = hojeISO()
   const noPeriodo = new Set(dias)
-  // Semanas completas (domingo a sábado) que cobrem o período
+  // Semanas completas (segunda a domingo) que cobrem o período
   const semanas: string[][] = []
   for (let d = inicioDaSemana(dias[0]); d <= dias[dias.length - 1]; d = deslocarDia(d, 7)) {
     semanas.push(Array.from({ length: 7 }, (_, i) => deslocarDia(d, i)))

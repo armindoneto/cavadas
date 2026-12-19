@@ -1,5 +1,6 @@
 import type { ConfigEscala, Funcionario, HorarioDia, Indisponibilidade, Turno } from '../types'
-import { horasEscaladas, horasParaIntervalos } from '../utils/escala'
+import { deslocarDia, horasEscaladas, horasParaIntervalos } from '../utils/escala'
+import { parseData } from '../utils/format'
 import type { EscalaRepository } from './repository'
 import { agora, gravar, ler, novoId } from './localRepository'
 
@@ -125,12 +126,16 @@ export const localEscalaRepository: EscalaRepository = {
   },
 
   async listarSemanasLiberadas() {
-    return ler<string>(KEYS.semanasLiberadas)
+    // Versão anterior guardava o domingo de cada semana: converte para a segunda seguinte
+    const salvas = ler<string>(KEYS.semanasLiberadas)
+    const convertidas = [...new Set(salvas.map((d) => (parseData(d).getDay() === 0 ? deslocarDia(d, 1) : d)))]
+    if (convertidas.join() !== salvas.join()) gravar(KEYS.semanasLiberadas, convertidas)
+    return convertidas
   },
 
-  async definirSemanaLiberada(domingo, liberada) {
-    const atuais = ler<string>(KEYS.semanasLiberadas).filter((d) => d !== domingo)
-    gravar(KEYS.semanasLiberadas, liberada ? [...atuais, domingo] : atuais)
+  async definirSemanaLiberada(segunda, liberada) {
+    const atuais = ler<string>(KEYS.semanasLiberadas).filter((d) => d !== segunda)
+    gravar(KEYS.semanasLiberadas, liberada ? [...atuais, segunda] : atuais)
   },
 
   async obterConfigEscala() {

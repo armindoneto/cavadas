@@ -46,14 +46,14 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
   const ativos = useMemo(() => funcionarios.filter((f) => f.ativo), [funcionarios])
   const horario = horarioDoDia(config, data)
   // Liberação da semana para os usuários sem senha
-  const domingo = inicioDaSemana(data)
-  const semanaLiberada = escala.semanasLiberadas.has(domingo)
-  const periodoSemana = `${formatarData(domingo).slice(0, 5)} a ${formatarData(deslocarDia(domingo, 6)).slice(0, 5)}`
+  const segunda = inicioDaSemana(data)
+  const semanaLiberada = escala.semanasLiberadas.has(segunda)
+  const periodoSemana = `${formatarData(segunda).slice(0, 5)} a ${formatarData(deslocarDia(segunda, 6)).slice(0, 5)}`
 
   async function alternarLiberacao() {
     if (semanaLiberada && !confirm(`Bloquear a semana de ${periodoSemana}? Os usuários sem senha deixam de ver a escala dela.`)) return
     try {
-      await repo.definirSemanaLiberada(domingo, !semanaLiberada)
+      await repo.definirSemanaLiberada(segunda, !semanaLiberada)
     } finally {
       await recarregar()
     }

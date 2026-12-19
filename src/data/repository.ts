@@ -92,10 +92,10 @@ export interface EscalaRepository {
    */
   alterarHorasDoDia(funcionarioId: string, data: string, mudanca: { adicionar?: number[]; remover?: number[] }): Promise<void>
 
-  /** Domingos (YYYY-MM-DD) das semanas liberadas para os usuários sem senha */
+  /** Segundas-feiras (YYYY-MM-DD) que iniciam as semanas liberadas para os usuários sem senha */
   listarSemanasLiberadas(): Promise<string[]>
-  /** Libera ou bloqueia a semana que começa no domingo informado */
-  definirSemanaLiberada(domingo: string, liberada: boolean): Promise<void>
+  /** Libera ou bloqueia a semana que começa na segunda-feira informada */
+  definirSemanaLiberada(segunda: string, liberada: boolean): Promise<void>
 
   obterConfigEscala(): Promise<ConfigEscala>
   // A configuração é gravada por partes, só o que mudou (evita sobrescrever outra aba).
