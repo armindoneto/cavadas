@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type {
   Categoria,
+  CaixaDia,
+  CaixaRetirada,
   Encomenda,
   ConfigEscala,
   Conta,
@@ -128,6 +130,21 @@ const linhaEncomenda = (e: Partial<Encomenda>) =>
     entregue: e.entregue,
     entregue_em: e.entregueEm,
   })
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+const paraCaixaDia = (r: any): CaixaDia => ({
+  id: r.id,
+  data: r.data,
+  valorInicial: num(r.valor_inicial),
+  valorFinal: num(r.valor_final),
+  atualizadoEm: r.atualizado_em,
+})
+const paraRetirada = (r: any): CaixaRetirada => ({
+  id: r.id,
+  data: r.data,
+  valor: Number(r.valor),
+  descricao: r.descricao,
+  criadoEm: r.criado_em,
+})
 const paraMensagem = (r: any): NotaMensagem => ({ id: r.id, notaId: r.nota_id, texto: r.texto, autor: r.autor ?? 'admin', criadoEm: r.criado_em })
 const paraNota = (r: any): Nota => ({
   id: r.id,
@@ -437,6 +454,31 @@ export const supabaseRepository: DataRepository = {
   },
   async removerEncomenda(id) {
     ok(await db().from('encomendas').delete().eq('id', id))
+  },
+
+  /* ---------- Controle: caixa ---------- */
+  async listarCaixaDias() {
+    return (await lerTudo('caixa_dias', 'data')).map(paraCaixaDia)
+  },
+  async salvarCaixaDia(data, campos) {
+    // upsert só com os campos alterados: o que não foi enviado fica como está no banco
+    const linha = limpar({
+      data,
+      valor_inicial: campos.valorInicial,
+      valor_final: campos.valorFinal,
+      atualizado_em: new Date().toISOString(),
+    })
+    return paraCaixaDia(ok(await db().from('caixa_dias').upsert(linha, { onConflict: 'data' }).select().single()))
+  },
+  async listarRetiradas() {
+    return (await lerTudo('caixa_retiradas', 'data')).map(paraRetirada)
+  },
+  async criarRetirada(dados) {
+    const linha = { data: dados.data, valor: dados.valor, descricao: dados.descricao?.trim() || null }
+    return paraRetirada(ok(await db().from('caixa_retiradas').insert(linha).select().single()))
+  },
+  async removerRetirada(id) {
+    ok(await db().from('caixa_retiradas').delete().eq('id', id))
   },
 
   /* ---------- Help Desk ---------- */

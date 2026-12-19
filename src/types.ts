@@ -203,3 +203,22 @@ export interface Encomenda {
 }
 
 export type NovaEncomenda = Omit<Encomenda, 'id' | 'criadoEm' | 'entregue' | 'entregueEm'>
+
+/** Caixa de um dia (menu Caixa) */
+export interface CaixaDia {
+  id: string
+  data: string // YYYY-MM-DD
+  /** Só quando ajustado à mão (ou no primeiro dia); vazio = valor final do dia anterior */
+  valorInicial: number | null
+  valorFinal: number | null
+  atualizadoEm: string
+}
+
+/** Retirada de dinheiro do caixa */
+export interface CaixaRetirada {
+  id: string
+  data: string // YYYY-MM-DD
+  valor: number
+  descricao?: string | null
+  criadoEm: string
+}

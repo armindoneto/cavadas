@@ -1,6 +1,8 @@
 import type {
   Categoria,
   ConfigEscala,
+  CaixaDia,
+  CaixaRetirada,
   Encomenda,
   Funcionario,
   NovaEncomenda,
@@ -142,6 +144,13 @@ export interface ControleRepository {
   /** Grava só os campos informados */
   atualizarEncomenda(id: string, dados: Partial<Omit<Encomenda, 'id' | 'criadoEm'>>): Promise<Encomenda>
   removerEncomenda(id: string): Promise<void>
+  /** Caixa diário */
+  listarCaixaDias(): Promise<CaixaDia[]>
+  /** Grava só os campos informados do dia (cria o dia se ainda não existir) */
+  salvarCaixaDia(data: string, campos: Partial<Pick<CaixaDia, 'valorInicial' | 'valorFinal'>>): Promise<CaixaDia>
+  listarRetiradas(): Promise<CaixaRetirada[]>
+  criarRetirada(dados: Omit<CaixaRetirada, 'id' | 'criadoEm'>): Promise<CaixaRetirada>
+  removerRetirada(id: string): Promise<void>
 }
 
 export type DataRepository = FinanceiroRepository & EscalaRepository & NotasRepository & ControleRepository

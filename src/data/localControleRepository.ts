@@ -1,8 +1,10 @@
-import type { Encomenda } from '../types'
+import type { CaixaDia, CaixaRetirada, Encomenda } from '../types'
 import type { ControleRepository } from './repository'
 import { agora, gravar, ler, novoId } from './localRepository'
 
 const CHAVE = 'cavadas:encomendas'
+const CHAVE_CAIXA = 'cavadas:caixa-dias'
+const CHAVE_RETIRADAS = 'cavadas:caixa-retiradas'
 
 const porEntrega = (a: Encomenda, b: Encomenda) =>
   a.dataEntrega.localeCompare(b.dataEntrega) || (a.horaEntrega ?? '99').localeCompare(b.horaEntrega ?? '99')
@@ -29,5 +31,27 @@ export const localControleRepository: ControleRepository = {
 
   async removerEncomenda(id) {
     gravar(CHAVE, ler<Encomenda>(CHAVE).filter((e) => e.id !== id))
+  },
+
+  async listarCaixaDias() {
+    return ler<CaixaDia>(CHAVE_CAIXA).sort((a, b) => a.data.localeCompare(b.data))
+  },
+  async salvarCaixaDia(data, campos) {
+    const lista = ler<CaixaDia>(CHAVE_CAIXA)
+    const atual = lista.find((d) => d.data === data)
+    const dia: CaixaDia = { ...(atual ?? { id: novoId(), data, valorInicial: null, valorFinal: null }), ...campos, atualizadoEm: agora() }
+    gravar(CHAVE_CAIXA, atual ? lista.map((d) => (d.data === data ? dia : d)) : [...lista, dia])
+    return dia
+  },
+  async listarRetiradas() {
+    return ler<CaixaRetirada>(CHAVE_RETIRADAS).sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm))
+  },
+  async criarRetirada(dados) {
+    const r: CaixaRetirada = { id: novoId(), ...dados, descricao: dados.descricao?.trim() || null, criadoEm: agora() }
+    gravar(CHAVE_RETIRADAS, [...ler<CaixaRetirada>(CHAVE_RETIRADAS), r])
+    return r
+  },
+  async removerRetirada(id) {
+    gravar(CHAVE_RETIRADAS, ler<CaixaRetirada>(CHAVE_RETIRADAS).filter((r) => r.id !== id))
   },
 }

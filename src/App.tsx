@@ -166,6 +166,16 @@ export function App() {
       ],
     },
     {
+      id: 'controle',
+      rotulo: 'Controle',
+      rotuloCurto: 'Controle',
+      icone: '🧾',
+      itens: [
+        { id: 'caixa', rotulo: 'Caixa' },
+        { id: 'entregas', rotulo: 'Encomendas', alerta: controle.encomendas.filter(precisaAtencao).length },
+      ],
+    },
+    {
       id: 'escala',
       rotulo: 'Escala',
       rotuloCurto: 'Escala',
@@ -176,16 +186,6 @@ export function App() {
         { id: 'escala-semana', rotulo: 'Cobertura da semana' },
         { id: 'funcionarios', rotulo: 'Funcionários' },
         { id: 'indisponibilidades', rotulo: 'Indisponibilidades' },
-      ],
-    },
-    {
-      id: 'controle',
-      rotulo: 'Controle',
-      rotuloCurto: 'Controle',
-      icone: '🧾',
-      itens: [
-        { id: 'caixa', rotulo: 'Caixa' },
-        { id: 'entregas', rotulo: 'Encomendas', alerta: controle.encomendas.filter(precisaAtencao).length },
       ],
     },
   ]
@@ -292,7 +292,7 @@ export function App() {
       case 'funcionamento':
         return <FuncionamentoPage escala={escala} voltar={() => setPagina('escala-dia')} />
       case 'caixa':
-        return <CaixaPage />
+        return <CaixaPage controle={controle} />
       case 'entregas':
         return <EntregasPage controle={controle} somenteLeitura={!admin} />
       case 'anotacoes':

@@ -48,7 +48,9 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 
 ### Controle
 
-- **Caixa**: em desenvolvimento.
+- **Caixa**: controle diário do dinheiro em caixa, sem lançar cada movimento: valor inicial, retiradas
+  (com motivo) e valor final. O valor final de um dia vira o valor inicial do dia seguinte (pode ser
+  ajustado à mão, com aviso da diferença). Mostra quanto entrou no dia e o resumo do mês. Só na Administração.
 - **Encomendas**: encomendas de produtos com prazo (data e horário) de entrega, valor, cliente (nome,
   telefone e e-mail), sinal recebido, valor total pago, prazo para pagamento e observação (mostrada
   num balão ao passar o mouse na encomenda). Destaque faltando 2 dias (amarelo), 1 dia (laranja), no
