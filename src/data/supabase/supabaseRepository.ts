@@ -66,6 +66,7 @@ const paraFuncionario = (r: any): Funcionario => ({
   id: r.id,
   nome: r.nome,
   cargo: semVazio(r.cargo),
+  categoria: r.categoria === 'administrador' ? 'administrador' : 'funcionario',
   ativo: r.ativo,
   criadoEm: r.criado_em,
 })
@@ -196,7 +197,7 @@ const linhas = {
       fim: r.fim === undefined ? undefined : r.fim || null,
     }),
   funcionario: (f: Partial<Funcionario>) =>
-    limpar({ id: f.id, nome: f.nome, cargo: f.cargo === undefined ? undefined : f.cargo || null, ativo: f.ativo }),
+    limpar({ id: f.id, nome: f.nome, cargo: f.cargo === undefined ? undefined : f.cargo || null, categoria: f.categoria, ativo: f.ativo }),
   indisp: (i: Partial<Indisponibilidade>) =>
     limpar({
       id: i.id,
@@ -372,7 +373,7 @@ export const supabaseRepository: DataRepository = {
     return (await lerTudo('funcionarios')).map(paraFuncionario).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   },
   async criarFuncionario(dados) {
-    const linha = linhas.funcionario({ nome: dados.nome.trim(), cargo: dados.cargo?.trim() || '', ativo: dados.ativo })
+    const linha = linhas.funcionario({ nome: dados.nome.trim(), cargo: dados.cargo?.trim() || '', categoria: dados.categoria ?? 'funcionario', ativo: dados.ativo })
     return paraFuncionario(ok(await db().from('funcionarios').insert(linha).select().single()))
   },
   async atualizarFuncionario(id, dados) {

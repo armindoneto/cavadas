@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { FiltroEscala } from '../../data/useOcultos'
+import { FiltroFuncionarios } from '../../components/FiltroFuncionarios'
 import type { DadosEscala } from '../../data/useEscala'
 import { repo } from '../../data'
 import { Modal } from '../../components/Modal'
@@ -28,6 +30,8 @@ interface Props {
   somenteLeitura?: boolean
   /** Abre a página de horário de funcionamento */
   abrirFuncionamento?: () => void
+  /** Administração: funcionários ocultos (comum à Escala mensal) */
+  filtro?: FiltroEscala
 }
 
 interface Arraste {
@@ -37,7 +41,7 @@ interface Arraste {
   atual: number
 }
 
-export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, abrirFuncionamento }: Props) {
+export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, abrirFuncionamento, filtro }: Props) {
   const { funcionarios, turnos, indisponibilidades, config, recarregar } = escala
   const [arraste, setArraste] = useState<Arraste | null>(null)
   const [modal, setModal] = useState<'turno' | 'indisp' | 'copiar' | null>(null)
@@ -66,13 +70,13 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
 
   const linhas = useMemo(
     () =>
-      ativos.map((f) => {
+      ativos.filter((f) => !filtro?.ocultos.has(f.id)).map((f) => {
         const indisps = indisponibilidadesNoDia(indisponibilidades, f.id, data)
         const escaladas = horasNaTela(f.id, data, horasEscaladas(turnos, f.id, data))
         const indispHoras = new Set(horas.filter((h) => indisps.some((i) => cobreHora(i, h))))
         return { f, indisps, escaladas, indispHoras }
       }),
-    [ativos, indisponibilidades, turnos, data, horas, horasNaTela],
+    [ativos, indisponibilidades, turnos, data, horas, horasNaTela, filtro?.ocultos],
   )
 
   const cobertura = useMemo(
@@ -174,6 +178,7 @@ export function EscalaDiaPage({ escala, data, setData, somenteLeitura = false, a
           </button>
         )}
         <span className="espaco" />
+        {filtro && <FiltroFuncionarios funcionarios={funcionarios} filtro={filtro} />}
         {!somenteLeitura && (
           <>
             <button className="btn pequeno" onClick={() => setModal('copiar')} disabled={!ativos.length || !horario.aberto || fila.salvando}>

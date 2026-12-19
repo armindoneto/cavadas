@@ -8,6 +8,7 @@ import { MenuCelular } from './components/MenuCelular'
 import { useAoVoltar } from './data/useAoVoltar'
 import { useDados } from './data/useDados'
 import { useEscala } from './data/useEscala'
+import { useOcultos } from './data/useOcultos'
 import { ContasPage } from './pages/ContasPage'
 import { FornecedoresPage } from './pages/FornecedoresPage'
 import { ContasMensaisPage } from './pages/ContasMensaisPage'
@@ -63,6 +64,7 @@ const CHAVE_PAGINA = 'cavadas:pagina'
 export function App() {
   const dados = useDados()
   const escala = useEscala()
+  const filtroEscala = useOcultos()
   const controle = useControle()
   // Administração: com Supabase exige a senha guardada no banco; no modo local, basta clicar
   // Perfil de quem entrou (Administração ou desenvolvedor); null = sem senha
@@ -218,13 +220,18 @@ export function App() {
         ? 'Funcionamento'
         : (todosGrupos.flatMap((g) => g.itens).find((i) => i.id === pagina)?.rotulo ?? '')
 
-  // Sem senha, só aparecem os turnos das semanas liberadas pela Administração
-  // (no Supabase o banco já não envia os outros; aqui vale também para o modo local)
-  const escalaVisivel = useMemo(
-    () =>
-      admin ? escala : { ...escala, turnos: escala.turnos.filter((t) => escala.semanasLiberadas.has(inicioDaSemana(t.data))) },
-    [admin, escala],
-  )
+  // Sem senha, só aparecem os funcionários da categoria "Funcionário" e os turnos das semanas
+  // liberadas pela Administração (no Supabase o banco já não envia os outros; aqui vale também para o modo local)
+  const escalaVisivel = useMemo(() => {
+    if (admin) return escala
+    const visiveis = new Set(escala.funcionarios.filter((f) => f.categoria !== 'administrador').map((f) => f.id))
+    return {
+      ...escala,
+      funcionarios: escala.funcionarios.filter((f) => visiveis.has(f.id)),
+      indisponibilidades: escala.indisponibilidades.filter((i) => visiveis.has(i.funcionarioId)),
+      turnos: escala.turnos.filter((t) => visiveis.has(t.funcionarioId) && escala.semanasLiberadas.has(inicioDaSemana(t.data))),
+    }
+  }, [admin, escala])
 
   function renderPagina() {
     if (verificandoAcesso || dados.carregando || escala.carregando || controle.carregando) return <p className="sub">Carregando…</p>
@@ -256,6 +263,7 @@ export function App() {
         return (
           <EscalaDiaPage
             escala={escalaVisivel}
+            filtro={admin ? filtroEscala : undefined}
             data={dataEscala}
             setData={setDataEscala}
             somenteLeitura={!admin}
@@ -278,6 +286,7 @@ export function App() {
         return (
           <EscalaMensalPage
             escala={escalaVisivel}
+            filtro={admin ? filtroEscala : undefined}
             admin={admin}
             abrirDia={(d) => {
               setDataEscala(d)

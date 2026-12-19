@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import type { FiltroEscala } from '../../data/useOcultos'
+import { FiltroFuncionarios } from '../../components/FiltroFuncionarios'
 import type { DadosEscala } from '../../data/useEscala'
 import type { Funcionario, Indisponibilidade } from '../../types'
 import { AvisoIndisp } from '../../components/AvisoIndisp'
@@ -18,6 +20,8 @@ interface Props {
   abrirDia: (data: string) => void
   /** Administração: libera semanas; sem senha: semanas não liberadas ficam bloqueadas */
   admin: boolean
+  /** Administração: funcionários ocultos (comum à Escala diária) */
+  filtro?: FiltroEscala
 }
 
 interface DiaFuncionario {
@@ -71,7 +75,7 @@ function montarDias(escala: DadosEscala, f: Funcionario, dias: string[]): Map<st
   return m
 }
 
-export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
+export function EscalaMensalPage({ escala, abrirDia, admin, filtro: filtroOcultos }: Props) {
   const [mes, setMes] = useState(mesAtual())
   const [filtro, setFiltro] = useState('')
   // Mês inteiro ou um período escolhido (De / Até)
@@ -119,8 +123,8 @@ export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
           const total = [...porDia.values()].reduce((s, d) => s + d.horas, 0)
           return { f, porDia, total }
         })
-        .filter((l) => l.f.ativo || l.total > 0),
-    [escala, dias],
+        .filter((l) => (l.f.ativo || l.total > 0) && !filtroOcultos?.ocultos.has(l.f.id)),
+    [escala, dias, filtroOcultos?.ocultos],
   )
   const selecionado = linhas.find((l) => l.f.id === filtro)
 
@@ -191,6 +195,7 @@ export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
             Total por semana
           </label>
         )}
+        {filtroOcultos && <FiltroFuncionarios funcionarios={escala.funcionarios} filtro={filtroOcultos} />}
         <select className="filtro-func" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
           <option value="">Todos os funcionários</option>
           {linhas.map((l) => (

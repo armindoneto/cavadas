@@ -25,11 +25,16 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 
 ### Escala
 
-- **Funcionários**: cadastro com nome e função; podem ser desativados sem perder o histórico.
+- **Funcionários**: cadastro com nome, função e categoria (**Funcionário** ou **Administrador**); podem
+  ser desativados sem perder o histórico. Sem senha, só aparecem a escala e as indisponibilidades dos
+  da categoria Funcionário (o banco nem envia as dos administradores).
 - **Indisponibilidades**: períodos em que o funcionário não pode trabalhar — dias inteiros
   ou apenas algumas horas (o horário vale para cada dia do período), com motivo opcional.
   Também podem se repetir **toda semana** em dias escolhidos (ex.: toda segunda, das 08:00 às 12:00),
   com ou sem data para terminar.
+- **Filtro da escala** (Administração): o botão "Filtro" da Escala diária e da Escala mensal abre a lista
+  de funcionários para ocultar as linhas de cada um. O filtro é o mesmo nas duas páginas e fica salvo
+  no aparelho; a cobertura de cada hora continua contando todos.
 - **Escala diária**: grade funcionários × horas. Clique ou arraste para escalar/remover.
   Horas indisponíveis ficam bloqueadas. Mostra, por hora, quantos estão escalados e quantos
   estariam disponíveis, destacando as horas abaixo do mínimo. Permite copiar a escala de outro dia.
@@ -102,7 +107,8 @@ Quando uma atualização trouxer um arquivo novo em `supabase/migrations/`, rode
 
 ### Acesso
 
-- Sem senha: apenas **Escala diária** e **Escala mensal**, só para consulta.
+- Sem senha: apenas **Escala diária** e **Escala mensal**, só para consulta, com os funcionários da
+  categoria Funcionário.
 - **Administração**: uma senha única, guardada com hash no banco. Ao entrar, o banco devolve um
   código de sessão (válido por 30 dias) que o site envia em cada pedido; as regras do banco (RLS)
   só liberam contas, credores, cadastros e Help Desk com esse código. Trocar a senha encerra as

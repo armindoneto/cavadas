@@ -74,10 +74,14 @@ export type NovaConta = Pick<Conta, 'fornecedorId' | 'valor' | 'vencimento' | 'd
 
 /* ---------- Escala ---------- */
 
+/** Categoria do funcionário: sem senha, só aparecem os da categoria "funcionario" */
+export type CategoriaFuncionario = 'funcionario' | 'administrador'
+
 export interface Funcionario {
   id: string
   nome: string
   cargo?: string
+  categoria: CategoriaFuncionario
   ativo: boolean
   criadoEm: string
 }
@@ -139,7 +143,7 @@ export interface ConfigEscala {
   minimos: Record<number, number>
 }
 
-export type NovoFuncionario = Pick<Funcionario, 'nome' | 'cargo' | 'ativo'>
+export type NovoFuncionario = Pick<Funcionario, 'nome' | 'cargo' | 'ativo'> & { categoria?: CategoriaFuncionario }
 export type NovaIndisponibilidade = Omit<Indisponibilidade, 'id' | 'criadoEm'>
 
 /* ---------- Anotações ---------- */

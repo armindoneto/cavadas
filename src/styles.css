@@ -1102,3 +1102,14 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .caixa-vendas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tabela-caixa .inicio-grupo { border-left: 0; }
 }
+
+/* ---------- Categorias de funcionários e filtro da escala ---------- */
+.badge.categoria-funcionario { background: #eef0f2; color: #4a5560; }
+.badge.categoria-administrador { background: #efe3f5; color: #6b3d80; }
+.campo-categoria { display: flex; flex-direction: column; gap: 6px; }
+.campo-categoria .rotulo { font-size: 0.85rem; font-weight: 600; }
+.btn.filtro-escala.com-ocultos { background: #fff1c2; border-color: #f0c95c; color: #7a5200; }
+.lista-filtro-func { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 55vh; overflow-y: auto; }
+.lista-filtro-func li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--borda); }
+.lista-filtro-func li label.check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 400; }
+.lista-filtro-func li.oculto label strong { color: var(--texto-suave); text-decoration: line-through; }

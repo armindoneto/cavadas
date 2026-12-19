@@ -1,9 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import type { Funcionario } from '../../types'
+import type { CategoriaFuncionario, Funcionario } from '../../types'
 import type { DadosEscala } from '../../data/useEscala'
 import { repo } from '../../data'
 import { Modal } from '../../components/Modal'
 import { hojeISO } from '../../utils/format'
+
+export const NOME_CATEGORIA: Record<CategoriaFuncionario, string> = { funcionario: 'Funcionário', administrador: 'Administrador' }
 
 export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
   const { funcionarios, indisponibilidades, recarregar } = escala
@@ -69,6 +71,7 @@ export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
             <tr>
               <th>Nome</th>
               <th>Função</th>
+              <th>Categoria</th>
               <th>Situação</th>
               <th className="num">Indisponibilidades futuras</th>
               <th className="acoes"></th>
@@ -79,6 +82,9 @@ export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
               <tr key={f.id} className={f.ativo ? '' : 'linha-inativa'}>
                 <td className="cartao-titulo">{f.nome}</td>
                 <td data-rotulo="Função">{f.cargo || <span className="sub">—</span>}</td>
+                <td data-rotulo="Categoria">
+                  <span className={`badge categoria-${f.categoria}`}>{NOME_CATEGORIA[f.categoria]}</span>
+                </td>
                 <td data-rotulo="Situação">
                   <span className={`badge ${f.ativo ? 'paga' : 'aberta'}`}>{f.ativo ? 'Ativo' : 'Inativo'}</span>
                 </td>
@@ -123,13 +129,21 @@ export function FuncionariosPage({ escala }: { escala: DadosEscala }) {
 function FuncionarioForm({ funcionario, onSalvo }: { funcionario: Funcionario | null; onSalvo: () => void }) {
   const [nome, setNome] = useState(funcionario?.nome ?? '')
   const [cargo, setCargo] = useState(funcionario?.cargo ?? '')
+  const [categoria, setCategoria] = useState<CategoriaFuncionario | null>(funcionario?.categoria ?? null)
   const [erro, setErro] = useState('')
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
     if (!nome.trim()) return setErro('Informe o nome.')
-    if (funcionario) await repo.atualizarFuncionario(funcionario.id, { nome: nome.trim(), cargo: cargo.trim() || undefined })
-    else await repo.criarFuncionario({ nome, cargo, ativo: true })
+    if (!categoria) return setErro('Escolha a categoria.')
+    if (funcionario) {
+      // Grava só o que mudou
+      const mudancas: Partial<Funcionario> = {}
+      if (nome.trim() !== funcionario.nome) mudancas.nome = nome.trim()
+      if ((cargo.trim() || undefined) !== funcionario.cargo) mudancas.cargo = cargo.trim() || ''
+      if (categoria !== funcionario.categoria) mudancas.categoria = categoria
+      if (Object.keys(mudancas).length) await repo.atualizarFuncionario(funcionario.id, mudancas)
+    } else await repo.criarFuncionario({ nome, cargo, categoria, ativo: true })
     onSalvo()
   }
 
@@ -143,6 +157,23 @@ function FuncionarioForm({ funcionario, onSalvo }: { funcionario: Funcionario | 
         Função <span className="sub">(opcional)</span>
         <input value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Ex.: Padeiro, Atendente, Caixa" />
       </label>
+      <div className="campo-categoria">
+        <span className="rotulo">Categoria</span>
+        <div className="chips" role="radiogroup" aria-label="Categoria">
+          {(['funcionario', 'administrador'] as CategoriaFuncionario[]).map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={categoria === c} className={`chip ${categoria === c ? 'ativo' : ''}`} onClick={() => setCategoria(c)}>
+              {NOME_CATEGORIA[c]}
+            </button>
+          ))}
+        </div>
+        <span className="sub">
+          {categoria === 'administrador'
+            ? 'A escala dele aparece só na Administração.'
+            : categoria === 'funcionario'
+              ? 'A escala dele aparece também para quem consulta sem senha.'
+              : 'Funcionários aparecem para quem consulta sem senha; administradores, só na Administração.'}
+        </span>
+      </div>
       {erro && <p className="erro">{erro}</p>}
       <footer className="form-rodape">
         <button type="submit" className="btn primario">

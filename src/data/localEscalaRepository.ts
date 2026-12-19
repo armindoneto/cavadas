@@ -62,7 +62,7 @@ export function normalizarConfig(
 
 export const localEscalaRepository: EscalaRepository = {
   async listarFuncionarios() {
-    return ler<Funcionario>(KEYS.funcionarios).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+    return ler<Funcionario>(KEYS.funcionarios).map((f) => ({ ...f, categoria: f.categoria ?? 'funcionario' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   },
 
   async criarFuncionario(dados) {
@@ -70,6 +70,7 @@ export const localEscalaRepository: EscalaRepository = {
       id: novoId(),
       nome: dados.nome.trim(),
       cargo: dados.cargo?.trim() || undefined,
+      categoria: dados.categoria ?? 'funcionario',
       ativo: dados.ativo,
       criadoEm: agora(),
     }
