@@ -15,6 +15,10 @@ schema `cavadas`). Veja o README para a estrutura e a configuração.
   envio para a `main`, entregue na resposta o trecho da nova versão pronto para colar, no formato
   usado lá (linha `vX.Y.Z` seguida de itens com `- `, em linguagem para o usuário final). O assistente
   não edita esse texto no banco.
+- **Release no GitHub:** é criada sozinha pela automação `.github/workflows/release.yml` quando a
+  `main` recebe uma versão nova no `package.json` (o assistente não consegue criar releases pela API).
+  Junto com a subida de versão, crie `.github/releases/vX.Y.Z.md` com os mesmos itens das Notas de
+  Atualização (sem a linha `vX.Y.Z`); ele vira a descrição da release.
 - **SQL novo (migrations):** toda alteração que criar arquivo em `supabase/migrations/` deve
   ser avisada logo no começo da resposta, com o nome do arquivo, lembrando de rodá-lo no
   SQL Editor do Supabase **antes** de publicar. Cada arquivo roda uma única vez.

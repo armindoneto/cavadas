@@ -1,0 +1,38 @@
+# Cria a release no GitHub a cada versão nova enviada para a main.
+# A versão vem do package.json (ex.: 0.5.2 → tag e release "v0.5.2").
+# Se existir .github/releases/vX.Y.Z.md, ele vira a descrição da release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler a versão
+        id: versao
+        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Criar a release (se ainda não existir)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.versao.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A release $TAG já existe."
+            exit 0
+          fi
+          NOTAS=".github/releases/$TAG.md"
+          if [ -f "$NOTAS" ]; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$NOTAS" --latest
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "" --latest
+          fi
