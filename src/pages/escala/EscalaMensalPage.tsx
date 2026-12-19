@@ -185,10 +185,12 @@ export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
           </div>
         )}
         <span className="espaco" />
-        <label className="check por-semana">
-          <input type="checkbox" checked={porSemana} onChange={(e) => setPorSemana(e.target.checked)} />
-          Total por semana
-        </label>
+        {admin && (
+          <label className="check por-semana">
+            <input type="checkbox" checked={porSemana} onChange={(e) => setPorSemana(e.target.checked)} />
+            Total por semana
+          </label>
+        )}
         <select className="filtro-func" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
           <option value="">Todos os funcionários</option>
           {linhas.map((l) => (
@@ -227,9 +229,9 @@ export function EscalaMensalPage({ escala, abrirDia, admin }: Props) {
       ) : !periodoValido ? (
         <div className="vazio">Escolha um período válido: a data final deve ser igual ou depois da inicial.</div>
       ) : selecionado ? (
-        <CalendarioFuncionario dias={dias} linha={selecionado} abrirDia={abrirDia} porSemana={porSemana} rotuloTotal={rotuloTotal} bloqueado={bloqueado} />
+        <CalendarioFuncionario dias={dias} linha={selecionado} abrirDia={abrirDia} porSemana={admin && porSemana} totais={admin} rotuloTotal={rotuloTotal} bloqueado={bloqueado} />
       ) : (
-        <PlanilhaGeral dias={dias} linhas={linhas} abrirDia={abrirDia} verFuncionario={setFiltro} porSemana={porSemana} rotuloTotal={rotuloTotal} bloqueado={bloqueado} />
+        <PlanilhaGeral dias={dias} linhas={linhas} abrirDia={abrirDia} verFuncionario={setFiltro} porSemana={admin && porSemana} totais={admin} rotuloTotal={rotuloTotal} bloqueado={bloqueado} />
       )}
     </section>
   )
@@ -243,11 +245,13 @@ interface PlanilhaProps {
   abrirDia: (d: string) => void
   verFuncionario: (id: string) => void
   porSemana: boolean
+  /** Carga horária total (só na Administração) */
+  totais: boolean
   rotuloTotal: string
   bloqueado: (d: string) => boolean
 }
 
-function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotuloTotal, bloqueado }: PlanilhaProps) {
+function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, totais, rotuloTotal, bloqueado }: PlanilhaProps) {
   const hoje = hojeISO()
   const semanas = semanasDe(dias)
   const horasNaSemana = (porDia: Map<string, DiaFuncionario>, semana: string[]) =>
@@ -280,10 +284,12 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotu
                 )}
               </Fragment>
             ))}
-            <th className="col-total">
-              <span>Total</span>
-              {rotuloTotal}
-            </th>
+            {totais && (
+              <th className="col-total">
+                <span>Total</span>
+                {rotuloTotal}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -329,9 +335,11 @@ function PlanilhaGeral({ dias, linhas, abrirDia, verFuncionario, porSemana, rotu
                   )}
                 </Fragment>
               ))}
-              <td className="col-total">
-                <strong>{total}h</strong>
-              </td>
+              {totais && (
+                <td className="col-total">
+                  <strong>{total}h</strong>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -347,13 +355,15 @@ interface CalendarioProps {
   linha: { f: Funcionario; porDia: Map<string, DiaFuncionario>; total: number }
   abrirDia: (d: string) => void
   porSemana: boolean
+  /** Carga horária total (só na Administração) */
+  totais: boolean
   rotuloTotal: string
   bloqueado: (d: string) => boolean
 }
 
 const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
-function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal, bloqueado }: CalendarioProps) {
+function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, totais, rotuloTotal, bloqueado }: CalendarioProps) {
   const hoje = hojeISO()
   const noPeriodo = new Set(dias)
   // Semanas completas (segunda a domingo) que cobrem o período
@@ -371,7 +381,8 @@ function CalendarioFuncionario({ dias, linha, abrirDia, porSemana, rotuloTotal, 
           {linha.f.cargo && <span className="sub"> · {linha.f.cargo}</span>}
         </h2>
         <span className="sub">
-          {diasTrab} dia(s) · {linha.total}h {rotuloTotal}
+          {diasTrab} dia(s)
+          {totais && ` · ${linha.total}h ${rotuloTotal}`}
         </span>
       </div>
       <div className={`calendario ${porSemana ? 'com-semana' : ''}`}>

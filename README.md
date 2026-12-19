@@ -35,7 +35,8 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
   estariam disponíveis, destacando as horas abaixo do mínimo. Permite copiar a escala de outro dia.
 - **Escala mensal**: planilha com os funcionários nas linhas e os dias do mês nas colunas, com o
   horário de cada um em cada célula. Filtrando por funcionário, mostra um calendário (uma semana
-  por linha) com o período de trabalho dentro de cada dia. Disponível também sem Administração.
+  por linha) com o período de trabalho dentro de cada dia. Disponível também sem Administração,
+  mas os totais de horas (por semana e no mês/período) só aparecem na Administração.
 - **Liberação de semanas**: sem senha, só aparecem as semanas (segunda a domingo) liberadas pela
   Administração, na Escala diária e na Escala mensal; o banco nem envia os turnos das outras. A
   Administração libera/bloqueia pela faixa da Escala mensal ou pelo botão na Escala diária.
