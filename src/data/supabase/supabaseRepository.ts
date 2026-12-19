@@ -135,7 +135,11 @@ const paraCaixaDia = (r: any): CaixaDia => ({
   id: r.id,
   data: r.data,
   valorInicial: num(r.valor_inicial),
-  valorFinal: num(r.valor_final),
+  vendasDinheiro: Number(r.vendas_dinheiro ?? 0),
+  vendasMaquina: Number(r.vendas_maquina ?? 0),
+  pixDireto: Number(r.pix_direto ?? 0),
+  pixMaquina: Number(r.pix_maquina ?? 0),
+  fechadoEm: r.fechado_em ?? null,
   atualizadoEm: r.atualizado_em,
 })
 const paraRetirada = (r: any): CaixaRetirada => ({
@@ -465,7 +469,11 @@ export const supabaseRepository: DataRepository = {
     const linha = limpar({
       data,
       valor_inicial: campos.valorInicial,
-      valor_final: campos.valorFinal,
+      vendas_dinheiro: campos.vendasDinheiro,
+      vendas_maquina: campos.vendasMaquina,
+      pix_direto: campos.pixDireto,
+      pix_maquina: campos.pixMaquina,
+      fechado_em: campos.fechadoEm,
       atualizado_em: new Date().toISOString(),
     })
     return paraCaixaDia(ok(await db().from('caixa_dias').upsert(linha, { onConflict: 'data' }).select().single()))

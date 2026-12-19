@@ -4,6 +4,7 @@ import { agora, gravar, ler, novoId } from './localRepository'
 
 const CHAVE = 'cavadas:encomendas'
 const CHAVE_CAIXA = 'cavadas:caixa-dias'
+const SEM_VENDAS = { vendasDinheiro: 0, vendasMaquina: 0, pixDireto: 0, pixMaquina: 0 }
 const CHAVE_RETIRADAS = 'cavadas:caixa-retiradas'
 
 const porEntrega = (a: Encomenda, b: Encomenda) =>
@@ -39,7 +40,8 @@ export const localControleRepository: ControleRepository = {
   async salvarCaixaDia(data, campos) {
     const lista = ler<CaixaDia>(CHAVE_CAIXA)
     const atual = lista.find((d) => d.data === data)
-    const dia: CaixaDia = { ...(atual ?? { id: novoId(), data, valorInicial: null, valorFinal: null }), ...campos, atualizadoEm: agora() }
+    const base: CaixaDia = atual ?? { id: novoId(), data, valorInicial: null, ...SEM_VENDAS, fechadoEm: null, atualizadoEm: '' }
+    const dia: CaixaDia = { ...base, ...campos, atualizadoEm: agora() }
     gravar(CHAVE_CAIXA, atual ? lista.map((d) => (d.data === data ? dia : d)) : [...lista, dia])
     return dia
   },

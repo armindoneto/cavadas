@@ -210,7 +210,13 @@ export interface CaixaDia {
   data: string // YYYY-MM-DD
   /** Só quando ajustado à mão (ou no primeiro dia); vazio = valor final do dia anterior */
   valorInicial: number | null
-  valorFinal: number | null
+  /** Vendas do dia, informadas no fechamento */
+  vendasDinheiro: number
+  vendasMaquina: number
+  pixDireto: number
+  pixMaquina: number
+  /** Quando o caixa foi fechado (vazio = aberto) */
+  fechadoEm: string | null
   atualizadoEm: string
 }
 

@@ -147,7 +147,7 @@ export interface ControleRepository {
   /** Caixa diário */
   listarCaixaDias(): Promise<CaixaDia[]>
   /** Grava só os campos informados do dia (cria o dia se ainda não existir) */
-  salvarCaixaDia(data: string, campos: Partial<Pick<CaixaDia, 'valorInicial' | 'valorFinal'>>): Promise<CaixaDia>
+  salvarCaixaDia(data: string, campos: Partial<Omit<CaixaDia, 'id' | 'data' | 'atualizadoEm'>>): Promise<CaixaDia>
   listarRetiradas(): Promise<CaixaRetirada[]>
   criarRetirada(dados: Omit<CaixaRetirada, 'id' | 'criadoEm'>): Promise<CaixaRetirada>
   removerRetirada(id: string): Promise<void>

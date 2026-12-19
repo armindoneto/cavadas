@@ -1,9 +1,9 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { DadosControle } from '../../data/useControle'
 import { repo } from '../../data'
 import { formatarData, formatarMoeda, hojeISO, mascaraValor, nomeDoMes, parseValor } from '../../utils/format'
 import { deslocarDia, nomeDiaSemana } from '../../utils/escala'
-import { diasComCaixa, resumoCaixa } from '../../utils/caixa'
+import { calcularFechamento, diasComCaixa, resumoCaixa, somaVendas, type ResumoCaixa } from '../../utils/caixa'
 
 interface Props {
   controle: DadosControle
@@ -40,11 +40,11 @@ export function CaixaPage({ controle }: Props) {
     }
   }
 
-  const totalMesRetiradas = historico.reduce((s, r) => s + r.totalRetiradas, 0)
-  const totalMesEntrou = historico.reduce((s, r) => s + (r.entrou ?? 0), 0)
+  const somaMes = (f: (r: ResumoCaixa) => number) => historico.reduce((t, r) => t + (r.fechado ? f(r) : 0), 0)
+  const totalMesRetiradas = historico.reduce((t, r) => t + r.totalRetiradas, 0)
   const diferencaAjuste =
-    resumo.origemInicial === 'ajuste' && resumo.finalAnterior !== null && resumo.inicial !== null
-      ? Math.round((resumo.inicial - resumo.finalAnterior) * 100) / 100
+    resumo.origemInicial === 'ajuste' && resumo.fechamentoAnterior !== null && resumo.inicial !== null
+      ? Math.round((resumo.inicial - resumo.fechamentoAnterior) * 100) / 100
       : 0
 
   return (
@@ -52,7 +52,7 @@ export function CaixaPage({ controle }: Props) {
       <header className="pagina-topo">
         <div>
           <h1>Caixa</h1>
-          <p className="sub">Controle diário do dinheiro em caixa: valor inicial, retiradas e valor final.</p>
+          <p className="sub">Controle diário do caixa: valor inicial, retiradas e fechamento com as vendas do dia.</p>
         </div>
       </header>
 
@@ -85,7 +85,7 @@ export function CaixaPage({ controle }: Props) {
           salvar={(v) => acao(() => repo.salvarCaixaDia(data, { valorInicial: v }))}
         />
 
-        <div className="cartao caixa-bloco caixa-retiradas">
+        <div className={`cartao caixa-bloco caixa-retiradas ${resumo.totalRetiradas ? 'com-retirada' : ''}`}>
           <span className="cartao-rotulo">Retiradas</span>
           <strong>{resumo.totalRetiradas ? `− ${formatarMoeda(resumo.totalRetiradas)}` : formatarMoeda(0)}</strong>
           {resumo.retiradas.length > 0 && (
@@ -113,32 +113,12 @@ export function CaixaPage({ controle }: Props) {
           <NovaRetirada key={`ret-${data}`} salvando={salvando} salvar={(valor, descricao) => acao(() => repo.criarRetirada({ data, valor, descricao }))} />
         </div>
 
-        <ValorFinal
-          key={`fim-${data}-${resumo.final}`}
-          final={resumo.final}
+        <Fechamento
+          key={`fim-${data}-${resumo.fechado}-${resumo.totalVendas}`}
+          resumo={resumo}
           salvando={salvando}
-          salvar={(v) => acao(() => repo.salvarCaixaDia(data, { valorFinal: v }))}
+          salvar={(campos) => acao(() => repo.salvarCaixaDia(data, campos))}
         />
-      </div>
-
-      <div className={`caixa-resumo ${resumo.entrou !== null && resumo.entrou < 0 ? 'negativo' : ''}`}>
-        {resumo.entrou !== null ? (
-          <>
-            <span>
-              Final {formatarMoeda(resumo.final!)} − inicial {moedaOuTraco(resumo.inicial)} + retiradas {formatarMoeda(resumo.totalRetiradas)}
-            </span>
-            <strong>
-              {resumo.entrou >= 0 ? 'Entrou no caixa no dia: ' : 'Faltou no caixa: '}
-              {formatarMoeda(Math.abs(resumo.entrou))}
-            </strong>
-          </>
-        ) : (
-          <span>
-            {resumo.final === null
-              ? 'Quando o caixa do dia for fechado, informe o valor final. Ele será o valor inicial do dia seguinte.'
-              : 'Informe o valor inicial para calcular quanto entrou no dia.'}
-          </span>
-        )}
       </div>
 
       <h2 className="caixa-titulo-historico">Dias de {nomeDoMes(mes).toLowerCase()}</h2>
@@ -150,9 +130,13 @@ export function CaixaPage({ controle }: Props) {
             <tr>
               <th>Dia</th>
               <th className="num">Inicial</th>
+              <th className="num">Dinheiro</th>
+              <th className="num">Máquina</th>
+              <th className="num">Pix direto</th>
+              <th className="num">Pix máquina</th>
+              <th className="num">Vendas</th>
               <th className="num">Retiradas</th>
-              <th className="num">Final</th>
-              <th className="num">Entrou no dia</th>
+              <th className="num">Fechamento</th>
             </tr>
           </thead>
           <tbody>
@@ -164,14 +148,26 @@ export function CaixaPage({ controle }: Props) {
                 <td data-rotulo="Inicial" className="num">
                   {moedaOuTraco(r.inicial)}
                 </td>
+                {r.fechado ? (
+                  <>
+                    <td data-rotulo="Dinheiro" className="num">{formatarMoeda(r.vendas.dinheiro)}</td>
+                    <td data-rotulo="Máquina" className="num">{formatarMoeda(r.vendas.maquina)}</td>
+                    <td data-rotulo="Pix direto" className="num">{formatarMoeda(r.vendas.pixDireto)}</td>
+                    <td data-rotulo="Pix máquina" className="num">{formatarMoeda(r.vendas.pixMaquina)}</td>
+                    <td data-rotulo="Vendas" className="num">
+                      <strong>{formatarMoeda(r.totalVendas)}</strong>
+                    </td>
+                  </>
+                ) : (
+                  <td colSpan={5} className="num caixa-aberto-celula">
+                    <span className="badge aberta">Caixa não fechado</span>
+                  </td>
+                )}
                 <td data-rotulo="Retiradas" className="num">
-                  {r.totalRetiradas ? formatarMoeda(r.totalRetiradas) : '—'}
+                  {r.totalRetiradas ? `− ${formatarMoeda(r.totalRetiradas)}` : '—'}
                 </td>
-                <td data-rotulo="Final" className="num">
-                  {r.final === null ? <span className="badge aberta">Não fechado</span> : formatarMoeda(r.final)}
-                </td>
-                <td data-rotulo="Entrou no dia" className={`num ${r.entrou !== null && r.entrou < 0 ? 'valor-negativo' : ''}`}>
-                  <strong>{moedaOuTraco(r.entrou)}</strong>
+                <td data-rotulo="Fechamento" className="num">
+                  <strong>{moedaOuTraco(r.fechamento)}</strong>
                 </td>
               </tr>
             ))}
@@ -182,13 +178,17 @@ export function CaixaPage({ controle }: Props) {
                 <strong>Total do mês</strong>
               </td>
               <td className="num" />
+              <td data-rotulo="Dinheiro" className="num">{formatarMoeda(somaMes((r) => r.vendas.dinheiro))}</td>
+              <td data-rotulo="Máquina" className="num">{formatarMoeda(somaMes((r) => r.vendas.maquina))}</td>
+              <td data-rotulo="Pix direto" className="num">{formatarMoeda(somaMes((r) => r.vendas.pixDireto))}</td>
+              <td data-rotulo="Pix máquina" className="num">{formatarMoeda(somaMes((r) => r.vendas.pixMaquina))}</td>
+              <td data-rotulo="Vendas" className="num">
+                <strong>{formatarMoeda(somaMes((r) => r.totalVendas))}</strong>
+              </td>
               <td data-rotulo="Retiradas" className="num">
                 <strong>{formatarMoeda(totalMesRetiradas)}</strong>
               </td>
               <td className="num" />
-              <td data-rotulo="Entrou no mês" className="num">
-                <strong>{formatarMoeda(totalMesEntrou)}</strong>
-              </td>
             </tr>
           </tfoot>
         </table>
@@ -240,7 +240,7 @@ function CampoValor({ inicial, onSalvar, onCancelar, salvando, rotuloBotao, auto
 }
 
 function ValorInicial({ resumo, diferenca, salvando, salvar }: {
-  resumo: ReturnType<typeof resumoCaixa>
+  resumo: ResumoCaixa
   diferenca: number
   salvando: boolean
   salvar: (v: number | null) => Promise<boolean>
@@ -263,7 +263,7 @@ function ValorInicial({ resumo, diferenca, salvando, salvar }: {
           />
           {editando && resumo.origemInicial === 'ajuste' && resumo.diaAnterior && (
             <button className="btn link" onClick={async () => (await salvar(null)) && setEditando(false)}>
-              Usar o valor final de {curto(resumo.diaAnterior)} ({formatarMoeda(resumo.finalAnterior!)})
+              Usar o fechamento de {curto(resumo.diaAnterior)} ({formatarMoeda(resumo.fechamentoAnterior!)})
             </button>
           )}
         </>
@@ -271,7 +271,7 @@ function ValorInicial({ resumo, diferenca, salvando, salvar }: {
         <>
           <strong>{formatarMoeda(resumo.inicial!)}</strong>
           <span className="sub">
-            {resumo.origemInicial === 'anterior' ? `valor final de ${curto(resumo.diaAnterior!)}` : 'ajustado à mão'}
+            {resumo.origemInicial === 'anterior' ? `fechamento de ${curto(resumo.diaAnterior!)}` : 'ajustado à mão'}
             {' · '}
             <button className="btn link" onClick={() => setEditando(true)}>
               Ajustar
@@ -288,42 +288,122 @@ function ValorInicial({ resumo, diferenca, salvando, salvar }: {
   )
 }
 
-function ValorFinal({ final, salvando, salvar }: { final: number | null; salvando: boolean; salvar: (v: number | null) => Promise<boolean> }) {
+type CamposFechamento = Parameters<typeof repo.salvarCaixaDia>[1]
+
+const CAMPOS_VENDA = [
+  ['dinheiro', 'Vendas no dinheiro'],
+  ['maquina', 'Vendas na máquina'],
+  ['pixDireto', 'Pix direto'],
+  ['pixMaquina', 'Pix na máquina'],
+] as const
+
+function Fechamento({ resumo, salvando, salvar }: { resumo: ResumoCaixa; salvando: boolean; salvar: (c: CamposFechamento) => Promise<boolean> }) {
   const [editando, setEditando] = useState(false)
+  // Reaberto: os valores já informados continuam nos campos
+  const preencher = resumo.fechado || resumo.totalVendas > 0
+  const [textos, setTextos] = useState(() => ({
+    dinheiro: preencher ? paraTexto(resumo.vendas.dinheiro) : '',
+    maquina: preencher ? paraTexto(resumo.vendas.maquina) : '',
+    pixDireto: preencher ? paraTexto(resumo.vendas.pixDireto) : '',
+    pixMaquina: preencher ? paraTexto(resumo.vendas.pixMaquina) : '',
+  }))
+  const [erro, setErro] = useState('')
+  // O aviso "informe o valor inicial" some quando ele é informado
+  useEffect(() => {
+    if (resumo.inicial !== null) setErro('')
+  }, [resumo.inicial])
+  const valor = (t: string) => (t.trim() ? parseValor(t) : 0)
+  const vendas = { dinheiro: valor(textos.dinheiro), maquina: valor(textos.maquina), pixDireto: valor(textos.pixDireto), pixMaquina: valor(textos.pixMaquina) }
+  const invalido = Object.values(vendas).some((v) => Number.isNaN(v))
+  const totalVendas = invalido ? 0 : somaVendas(vendas)
+  const previa = resumo.inicial === null || invalido ? null : calcularFechamento(resumo.inicial, totalVendas, resumo.totalRetiradas)
+  const formAberto = !resumo.fechado || editando
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (resumo.inicial === null) return setErro('Informe o valor inicial antes de fechar o caixa.')
+    if (invalido) return setErro('Confira os valores informados.')
+    if (!Object.values(textos).some((t) => t.trim()) && !confirm('Fechar o caixa sem nenhuma venda?')) return
+    setErro('')
+    const ok = await salvar({
+      vendasDinheiro: vendas.dinheiro,
+      vendasMaquina: vendas.maquina,
+      pixDireto: vendas.pixDireto,
+      pixMaquina: vendas.pixMaquina,
+      fechadoEm: new Date().toISOString(),
+    })
+    if (ok) setEditando(false)
+  }
+
   return (
-    <div className={`cartao caixa-bloco ${final !== null ? 'paga' : ''}`}>
-      <span className="cartao-rotulo">Valor final</span>
-      {final === null || editando ? (
-        <>
-          {final === null && <span className="sub">Dinheiro em caixa no fechamento do dia.</span>}
-          <CampoValor
-            inicial={final}
-            salvando={salvando}
-            rotuloBotao={final === null ? 'Fechar o caixa' : 'Salvar'}
-            autoFocus={editando}
-            onSalvar={async (v) => (await salvar(v)) && setEditando(false)}
-            onCancelar={editando ? () => setEditando(false) : undefined}
-          />
-          {editando && (
-            <button
-              className="btn link perigo"
-              onClick={async () => confirm('Apagar o valor final deste dia (o caixa volta a ficar aberto)?') && (await salvar(null)) && setEditando(false)}
-            >
-              Apagar o valor final
+    <div className={`cartao caixa-bloco caixa-fechamento ${resumo.fechado ? 'paga' : ''}`}>
+      <span className="cartao-rotulo">Fechamento do caixa</span>
+      {formAberto ? (
+        <form onSubmit={enviar} className="form-fechamento">
+          <div className="caixa-vendas">
+            {CAMPOS_VENDA.map(([id, rotulo]) => (
+              <label key={id}>
+                {rotulo}
+                <input
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={textos[id]}
+                  onChange={(ev) => setTextos((t) => ({ ...t, [id]: mascaraValor(ev.target.value) }))}
+                />
+              </label>
+            ))}
+          </div>
+          <ContaFechamento inicial={resumo.inicial} vendas={totalVendas} retiradas={resumo.totalRetiradas} fechamento={previa} />
+          <div className="caixa-campo">
+            <button className="btn primario" disabled={salvando}>
+              {resumo.fechado ? 'Salvar' : 'Fechar o caixa'}
             </button>
-          )}
-        </>
+            {editando && (
+              <button type="button" className="btn" onClick={() => setEditando(false)}>
+                Cancelar
+              </button>
+            )}
+            {erro && <span className="erro-campo">{erro}</span>}
+          </div>
+        </form>
       ) : (
         <>
-          <strong>{formatarMoeda(final)}</strong>
+          <div className="caixa-vendas fechado">
+            {CAMPOS_VENDA.map(([id, rotulo]) => (
+              <div key={id}>
+                <span className="cartao-rotulo">{rotulo}</span>
+                <span>{formatarMoeda(resumo.vendas[id])}</span>
+              </div>
+            ))}
+          </div>
+          <ContaFechamento inicial={resumo.inicial} vendas={resumo.totalVendas} retiradas={resumo.totalRetiradas} fechamento={resumo.fechamento} />
           <span className="sub">
             caixa fechado ·{' '}
             <button className="btn link" onClick={() => setEditando(true)}>
-              Alterar
+              Alterar valores
+            </button>
+            {' · '}
+            <button
+              className="btn link perigo"
+              disabled={salvando}
+              onClick={() => confirm('Reabrir o caixa deste dia? O fechamento deixa de valer até fechar de novo.') && salvar({ fechadoEm: null })}
+            >
+              Reabrir
             </button>
           </span>
         </>
       )}
+    </div>
+  )
+}
+
+function ContaFechamento({ inicial, vendas, retiradas, fechamento }: { inicial: number | null; vendas: number; retiradas: number; fechamento: number | null }) {
+  return (
+    <div className="conta-fechamento">
+      <span>Inicial {moedaOuTraco(inicial)}</span>
+      <span>+ vendas {formatarMoeda(vendas)}</span>
+      {retiradas > 0 && <span className="retirada">− retiradas {formatarMoeda(retiradas)}</span>}
+      <strong>= {fechamento === null ? '—' : formatarMoeda(fechamento)}</strong>
     </div>
   )
 }
