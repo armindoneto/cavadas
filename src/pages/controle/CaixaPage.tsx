@@ -167,7 +167,7 @@ export function CaixaPage({ controle }: Props) {
                           `${nome} · vendas`,
                           r.fechado ? formatarMoeda(s.vendas) : '—',
                           qual === 'conta' && r.fechado
-                            ? `Máquina ${formatarMoeda(r.vendas.maquina)} · Pix direto ${formatarMoeda(r.vendas.pixDireto)} · Pix na máquina ${formatarMoeda(r.vendas.pixMaquina)}`
+                            ? `Máquina ${formatarMoeda(r.vendas.maquina)} · Pix na máquina ${formatarMoeda(r.vendas.pixMaquina)} · Pix direto ${formatarMoeda(r.vendas.pixDireto)}`
                             : undefined,
                         ],
                         [`${nome} · retiradas/transf.`, comSinal(movimentoOutros(s))],
@@ -427,7 +427,7 @@ function Retiradas({ resumo, salvando, acao, data }: {
         </div>
         <label className="check">
           <input type="checkbox" checked={transferencia} onChange={(e) => setTransferencia(e.target.checked)} />
-          É transferência {origem === 'caixa' ? 'do caixa para a conta' : 'da conta para o caixa'}
+          Transferência {origem === 'caixa' ? 'do caixa para a conta' : 'da conta para o caixa'}
         </label>
         {erro && <span className="erro-campo">{erro}</span>}
       </form>
@@ -438,8 +438,8 @@ function Retiradas({ resumo, salvando, acao, data }: {
 const CAMPOS_VENDA = [
   ['dinheiro', 'Vendas no dinheiro', 'caixa'],
   ['maquina', 'Vendas na máquina', 'conta'],
-  ['pixDireto', 'Pix direto', 'conta'],
   ['pixMaquina', 'Pix na máquina', 'conta'],
+  ['pixDireto', 'Pix direto', 'conta'],
 ] as const
 
 function Fechamento({ resumo, salvando, salvar, aoDigitar }: {

@@ -49,7 +49,7 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 ### Controle
 
 - **Caixa**: controle diário de dois saldos, sem lançar cada movimento: **Caixa** (vendas no dinheiro)
-  e **Conta** (vendas na máquina, pix direto e pix na máquina). Cada um tem seu valor inicial (o
+  e **Conta** (vendas na máquina, pix na máquina e pix direto). Cada um tem seu valor inicial (o
   fechamento do dia anterior, ou ajustado à mão com aviso da diferença). Retiradas escolhem de qual
   saldo saem e podem ser marcadas como transferência para o outro (caixa → conta ou conta → caixa).
   Fechamento de cada saldo = inicial + vendas − retiradas − transferido + recebido, e vira o valor

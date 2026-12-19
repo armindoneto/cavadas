@@ -198,10 +198,10 @@ export function App() {
         .filter((g) => g.itens.length > 0)
 
   const grupoAtual = grupos.find((g) => g.itens.some((i) => i.id === pagina))?.id
-  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual, 'escala'] : ['escala']))
-  // O grupo da página aberta fica sempre expandido (ex.: ao entrar na Administração)
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(grupoAtual ? [grupoAtual] : []))
+  // Só o grupo do módulo em uso fica expandido (ao trocar de módulo, os outros se fecham)
   useEffect(() => {
-    if (grupoAtual) setAbertos((s) => (s.has(grupoAtual) ? s : new Set([...s, grupoAtual])))
+    if (grupoAtual) setAbertos(new Set([grupoAtual]))
   }, [grupoAtual])
   const alternarGrupo = (id: string) =>
     setAbertos((s) => {
