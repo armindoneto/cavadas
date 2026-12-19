@@ -1035,3 +1035,12 @@ tfoot .col-nome { background: #fbf9f6; font-weight: 600; }
   .contadores-entregas .cartao-rotulo { font-size: 0.72rem; white-space: nowrap; }
   .contadores-entregas .contador-entrega strong { font-size: 1.15rem; }
 }
+
+/* Encomendas: observação */
+.icone-observacao {
+  margin-left: 6px; border: 0; background: rgba(255, 255, 255, 0.7); border-radius: 6px; padding: 0 4px;
+  font-size: 0.85rem; cursor: pointer; vertical-align: middle;
+}
+.tabela tr.com-observacao { cursor: help; }
+.tabela tr.com-observacao .acoes, .tabela tr.com-observacao a { cursor: pointer; }
+.balao-observacao { max-width: 320px; white-space: pre-wrap; }

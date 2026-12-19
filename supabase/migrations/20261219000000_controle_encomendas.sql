@@ -1,4 +1,4 @@
--- Módulo Controle: encomendas (menu Entregas)
+-- Módulo Controle: encomendas (menu Entregas, depois renomeado para Encomendas)
 -- Sem senha: leitura. Alterações: só na Administração.
 
 create table cavadas.encomendas (

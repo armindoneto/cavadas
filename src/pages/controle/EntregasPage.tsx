@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { Encomenda } from '../../types'
 import type { DadosControle } from '../../data/useControle'
 import { repo } from '../../data'
@@ -22,6 +23,26 @@ export function EntregasPage({ controle, somenteLeitura }: Props) {
   const [editando, setEditando] = useState<Encomenda | null>(null)
   const [modalAberto, setModalAberto] = useState(false)
   const hoje = hojeISO()
+
+  // Balão com a observação: ao passar o mouse na encomenda (computador) ou ao tocar no 📝 (celular)
+  const [balao, setBalao] = useState<{ texto: string; x: number; y: number; abaixo: boolean; fixo: boolean } | null>(null)
+  function mostrarObservacao(e: Encomenda, alvo: HTMLElement, fixo = false) {
+    if (!e.observacao?.trim()) return
+    const r = alvo.getBoundingClientRect()
+    const abaixo = r.top < 150
+    const x = Math.min(Math.max(r.left + Math.min(r.width, 360) / 2, 160), window.innerWidth - 160)
+    setBalao({ texto: e.observacao, x, y: abaixo ? r.bottom + 8 : r.top - 8, abaixo, fixo })
+  }
+  useEffect(() => {
+    if (!balao?.fixo) return
+    const fechar = () => setBalao(null)
+    document.addEventListener('pointerdown', fechar)
+    window.addEventListener('scroll', fechar, true)
+    return () => {
+      document.removeEventListener('pointerdown', fechar)
+      window.removeEventListener('scroll', fechar, true)
+    }
+  }, [balao?.fixo])
 
   const contagem = useMemo(() => {
     const c = { atrasada: 0, hoje: 0, amanha: 0, 'dois-dias': 0, pagamento: 0 }
@@ -65,7 +86,7 @@ export function EntregasPage({ controle, somenteLeitura }: Props) {
     <section>
       <header className="pagina-topo">
         <div>
-          <h1>Entregas</h1>
+          <h1>Encomendas</h1>
           <p className="sub">
             {somenteLeitura ? 'Encomendas da padaria (somente visualização).' : 'Encomendas de produtos e prazos de entrega e pagamento.'}
           </p>
@@ -129,7 +150,12 @@ export function EntregasPage({ controle, somenteLeitura }: Props) {
               const prazo = prazoEntrega(e, hoje)
               const pagAtrasado = pagamentoAtrasado(e, hoje)
               return (
-                <tr key={e.id} className={`entrega-${prazo}`}>
+                <tr
+                  key={e.id}
+                  className={`entrega-${prazo} ${e.observacao?.trim() ? 'com-observacao' : ''}`}
+                  onMouseEnter={(ev) => mostrarObservacao(e, ev.currentTarget.querySelector('.produto-encomenda') ?? ev.currentTarget)}
+                  onMouseLeave={() => setBalao((b) => (b?.fixo ? b : null))}
+                >
                   <td data-rotulo="Entrega">
                     <strong>{formatarData(e.dataEntrega)}</strong>
                     <div className="sub">
@@ -138,7 +164,25 @@ export function EntregasPage({ controle, somenteLeitura }: Props) {
                     </div>
                     <span className={`badge prazo-${prazo}`}>{ROTULO_PRAZO[prazo]}</span>
                   </td>
-                  <td className="cartao-titulo produto-encomenda">{e.produto}</td>
+                  <td className="cartao-titulo produto-encomenda">
+                    {e.produto}
+                    {e.observacao?.trim() && (
+                      <button
+                        type="button"
+                        className="icone-observacao"
+                        aria-label="Ver observação"
+                        title=""
+                        onPointerDown={(ev) => ev.stopPropagation()}
+                        onClick={(ev: MouseEvent<HTMLButtonElement>) => {
+                          ev.stopPropagation()
+                          if (balao?.fixo) setBalao(null)
+                          else mostrarObservacao(e, ev.currentTarget, true)
+                        }}
+                      >
+                        📝
+                      </button>
+                    )}
+                  </td>
                   <td data-rotulo="Cliente">
                     <strong>{e.clienteNome}</strong>
                     {e.clienteTelefone && (
@@ -197,6 +241,17 @@ export function EntregasPage({ controle, somenteLeitura }: Props) {
         </table>
       )}
 
+      {balao &&
+        createPortal(
+          <div className={`balao-indisp balao-observacao ${balao.abaixo ? 'abaixo' : ''}`} style={{ left: balao.x, top: balao.y }} role="tooltip">
+            <div className="balao-item">
+              <strong>Observação</strong>
+              <span>{balao.texto}</span>
+            </div>
+          </div>,
+          document.body,
+        )}
+
       <Modal titulo={editando ? 'Editar encomenda' : 'Nova encomenda'} aberto={modalAberto} onFechar={() => setModalAberto(false)}>
         <EncomendaForm
           key={editando?.id ?? 'nova'}
@@ -232,6 +287,7 @@ function EncomendaForm({ encomenda, onSalvo }: { encomenda: Encomenda | null; on
   const [sinalPago, setSinalPago] = useState(e?.sinalPago ?? false)
   const [pago, setPago] = useState(e?.pago ?? false)
   const [prazoPagamento, setPrazoPagamento] = useState(e?.prazoPagamento ?? '')
+  const [observacao, setObservacao] = useState(e?.observacao ?? '')
   const [erro, setErro] = useState('')
 
   async function salvar(ev: FormEvent) {
@@ -253,6 +309,7 @@ function EncomendaForm({ encomenda, onSalvo }: { encomenda: Encomenda | null; on
       sinalPago,
       pago,
       prazoPagamento: prazoPagamento || null,
+      observacao: observacao.trim() || null,
     }
     if (e) await repo.atualizarEncomenda(e.id, dados)
     else await repo.criarEncomenda(dados)
@@ -318,6 +375,16 @@ function EncomendaForm({ encomenda, onSalvo }: { encomenda: Encomenda | null; on
       <label>
         Prazo para pagamento (opcional)
         <input type="date" value={prazoPagamento} onChange={(ev) => setPrazoPagamento(ev.target.value)} />
+      </label>
+      <label>
+        Observação (opcional)
+        <textarea
+          className="campo-texto"
+          rows={3}
+          value={observacao}
+          onChange={(ev) => setObservacao(ev.target.value)}
+          placeholder="Ex.: sem lactose, retirar na loja, entregar na portaria"
+        />
       </label>
       {erro && <p className="erro">{erro}</p>}
       <footer className="form-rodape">

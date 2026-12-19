@@ -48,10 +48,10 @@ Esboço do sistema de gestão da Cavadas Padaria. Módulos: **Contas e Credores*
 ### Controle
 
 - **Caixa**: em desenvolvimento.
-- **Entregas**: encomendas de produtos com prazo (data e horário) de entrega, valor, cliente (nome,
-  telefone e e-mail), sinal recebido, valor total pago e prazo para pagamento. Destaque faltando
-  2 dias (amarelo), 1 dia (laranja), no dia e atrasadas (vermelho); pagamento vencido em vermelho.
-  Marcar como entregue. Sem senha: só visualização.
+- **Encomendas**: encomendas de produtos com prazo (data e horário) de entrega, valor, cliente (nome,
+  telefone e e-mail), sinal recebido, valor total pago, prazo para pagamento e observação (mostrada
+  num balão ao passar o mouse na encomenda). Destaque faltando 2 dias (amarelo), 1 dia (laranja), no
+  dia e atrasadas (vermelho); pagamento vencido em vermelho. Marcar como entregue. Só na Administração.
 
 ### Help Desk
 

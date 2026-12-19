@@ -181,7 +181,7 @@ export interface NotasAtualizacao {
 
 /* ---------- Controle ---------- */
 
-/** Encomenda de produto (menu Entregas) */
+/** Encomenda de produto (menu Encomendas) */
 export interface Encomenda {
   id: string
   produto: string
@@ -196,6 +196,7 @@ export interface Encomenda {
   /** Valor total pago */
   pago: boolean
   prazoPagamento?: string | null // YYYY-MM-DD
+  observacao?: string | null
   entregue: boolean
   entregueEm?: string | null
   criadoEm: string

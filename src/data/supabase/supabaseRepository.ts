@@ -107,6 +107,7 @@ const paraEncomenda = (r: any): Encomenda => ({
   sinalPago: !!r.sinal_pago,
   pago: !!r.pago,
   prazoPagamento: r.prazo_pagamento,
+  observacao: r.observacao ?? null,
   entregue: !!r.entregue,
   entregueEm: r.entregue_em,
   criadoEm: r.criado_em,
@@ -123,6 +124,7 @@ const linhaEncomenda = (e: Partial<Encomenda>) =>
     sinal_pago: e.sinalPago,
     pago: e.pago,
     prazo_pagamento: e.prazoPagamento === undefined ? undefined : e.prazoPagamento || null,
+    observacao: e.observacao === undefined ? undefined : e.observacao?.trim() || null,
     entregue: e.entregue,
     entregue_em: e.entregueEm,
   })

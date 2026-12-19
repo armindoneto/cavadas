@@ -41,7 +41,7 @@ type Pagina =
   | 'entregas'
 
 /** Páginas que o usuário comum (sem Administração) pode acessar */
-const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal', 'entregas']
+const PAGINAS_COMUM: Pagina[] = ['escala-dia', 'escala-mensal']
 
 interface ItemMenu {
   id: Pagina
@@ -92,6 +92,8 @@ export function App() {
     if (verificandoAcesso) return
     recarregarDados()
     recarregarEscala()
+    controle.recarregar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [admin, verificandoAcesso, recarregarDados, recarregarEscala])
 
   // Contas mensais do mês atual e do próximo (para os avisos de vencimento ficarem certos)
@@ -183,7 +185,7 @@ export function App() {
       icone: '🧾',
       itens: [
         { id: 'caixa', rotulo: 'Caixa' },
-        { id: 'entregas', rotulo: 'Entregas', alerta: controle.encomendas.filter(precisaAtencao).length },
+        { id: 'entregas', rotulo: 'Encomendas', alerta: controle.encomendas.filter(precisaAtencao).length },
       ],
     },
   ]
